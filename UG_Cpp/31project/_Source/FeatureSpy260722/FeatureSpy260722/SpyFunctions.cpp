@@ -1461,7 +1461,7 @@ void DirectionMillRecognition_31(
 			else
 			{
 				int adjType = (int)AdjFace->SolidFaceType();
-				if (adjType == 11)//FaceTypeBlending
+				if (adjType == 5)//FaceTypeBlending
 				{
 					BlendFace = AdjFace;
 				}
@@ -1930,7 +1930,7 @@ void CreateDirectionMillFeature_31(
 			else
 			{
 				int adjType = (int)AdjFace->SolidFaceType();
-				if (adjType == 11)//FaceTypeBlending
+				if (adjType == 5)//FaceTypeBlending
 				{
 					CircleFace = AdjFace;
 				}
