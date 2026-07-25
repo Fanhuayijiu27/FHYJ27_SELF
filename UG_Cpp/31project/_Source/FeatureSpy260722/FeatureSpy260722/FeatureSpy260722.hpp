@@ -136,6 +136,7 @@ public:
 	void ColorDirectionStepThroughHole_31(int Color);
 	void ColorDirectionLongRoundThroughHole_31(int Color);
 	void ColorDirectionBlindHole_31(int Color);
+	void ColorDirectionRoundBottomBlindHole_31(int Color);
 
 	void SetWallNormalHoleColor(int Color);
 	void SetWallCircleCombineHoleColor(int Color);
@@ -227,6 +228,7 @@ public:
 	std::vector<DirectionStepThroughHole_31*>Feature_DirectionStepThroughHole;
 	std::vector<DirectionLongRoundThroughHole_31*>Feature_DirectionLongRoundThroughHole;
 	std::vector<DirectionBlindHole_31*>Feature_DirectionBlindHole_31;
+	std::vector<DirectionRoundBottomBlindHole_31*>Feature_DirectionRoundBottomBlindHole;
 	//筋和壁面孔种子面和特征
 	std::vector<NXOpen::Face*>SealFace_WallNormalHole;//壁面通孔
 	std::vector<NXOpen::Face*>SealFace_WallCircleCombineHole;//壁面倒斜角复合通孔

@@ -471,6 +471,7 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 				Feature_DirectionStepThroughHole.clear();
 				Feature_DirectionLongRoundThroughHole.clear();
 				Feature_DirectionBlindHole_31.clear();
+				Feature_DirectionRoundBottomBlindHole.clear();
 				Feature_WallNormalHole.clear();
 				Feature_WallCircleCombineHole.clear();
 				Feature_RibCombineHole.clear();
@@ -524,23 +525,24 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 				//新模型轴向孔种子面识别
 				std::vector<Face*> SealFace_DirectionStepThroughHole;
 				std::vector<Face*> SealFace_DirectionLongRoundThroughHole;
+				std::vector<Face*> SealFace_DirectionRoundBottomBlindHole;
 				std::vector<Face*> SealFace_DirectionBlindHole;
 				DirectionMillRecognition_31(
 					AllFaces,
 					_Approach_Normal,
 					LeftSealHole_FaceVector1,
 					SealFace_DirectionStepThroughHole,
-					SealFace_DirectionLongRoundThroughHole,
+					SealFace_DirectionLongRoundThroughHole, SealFace_DirectionRoundBottomBlindHole,
 					SealFace_DirectionBlindHole
 				);
 				CreateDirectionMillFeature_31(
 					_Approach_Normal,
 					SealFace_DirectionStepThroughHole,
-					SealFace_DirectionLongRoundThroughHole,
+					SealFace_DirectionLongRoundThroughHole, SealFace_DirectionRoundBottomBlindHole,
 					SealFace_DirectionBlindHole,
 					Feature_DirectionStepThroughHole,
 					Feature_DirectionLongRoundThroughHole,
-					Feature_DirectionBlindHole_31
+					Feature_DirectionRoundBottomBlindHole, Feature_DirectionBlindHole_31
 				);
 				std::vector<NXOpen::Face *>LeftSealHole_FaceVector2;
 
@@ -688,6 +690,7 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 				Feature_DirectionStepThroughHole.clear();
 				Feature_DirectionLongRoundThroughHole.clear();
 				Feature_DirectionBlindHole_31.clear();
+				Feature_DirectionRoundBottomBlindHole.clear();
 				Feature_WallNormalHole.clear();
 				Feature_WallCircleCombineHole.clear();
 				Feature_RibCombineHole.clear();
@@ -741,23 +744,24 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 				//新模型轴向孔种子面识别
 				std::vector<Face*> SealFace_DirectionStepThroughHole;
 				std::vector<Face*> SealFace_DirectionLongRoundThroughHole;
+				std::vector<Face*> SealFace_DirectionRoundBottomBlindHole;
 				std::vector<Face*> SealFace_DirectionBlindHole;
 				DirectionMillRecognition_31(
 					AllFaces,
 					_Approach_Normal,
 					LeftSealHole_FaceVector1,
 					SealFace_DirectionStepThroughHole,
-					SealFace_DirectionLongRoundThroughHole,
+					SealFace_DirectionLongRoundThroughHole, SealFace_DirectionRoundBottomBlindHole,
 					SealFace_DirectionBlindHole
 				);
 				CreateDirectionMillFeature_31(
 					_Approach_Normal,
 					SealFace_DirectionStepThroughHole,
-					SealFace_DirectionLongRoundThroughHole,
+					SealFace_DirectionLongRoundThroughHole, SealFace_DirectionRoundBottomBlindHole,
 					SealFace_DirectionBlindHole,
 					Feature_DirectionStepThroughHole,
 					Feature_DirectionLongRoundThroughHole,
-					Feature_DirectionBlindHole_31
+					Feature_DirectionRoundBottomBlindHole, Feature_DirectionBlindHole_31
 				);
 				std::vector<NXOpen::Face *>LeftSealHole_FaceVector2;
 
@@ -1395,8 +1399,11 @@ std::string DirectionStepThroughHoleString(DirectionStepThroughHoleNXString.GetU
 	NXString DirectionLongRoundThroughHoleNXString = "轴向长圆通孔类";
 std::string DirectionLongRoundThroughHoleString(DirectionLongRoundThroughHoleNXString.GetUTF8Text());
 
-	NXString DirectionBlindHole_31NXString = "轴向盲孔类";
+	NXString DirectionBlindHole_31NXString = "轴向普通盲孔类";
 std::string DirectionBlindHole_31String(DirectionBlindHole_31NXString.GetUTF8Text());
+
+	NXString DirectionRoundBottomBlindHoleNXString = "轴向倒圆角盲孔类";
+std::string DirectionRoundBottomBlindHoleString(DirectionRoundBottomBlindHoleNXString.GetUTF8Text());
 
 	NXString DirectionBlindHoleNXString = "轴向无倒角盲孔类";//子分类
 	std::string DirectionBlindHoleString(DirectionBlindHoleNXString.GetUTF8Text());
@@ -1458,8 +1465,11 @@ std::string DirectionStepThroughHoleStringdot(DirectionStepThroughHoleNXStringdo
 	NXString DirectionLongRoundThroughHoleNXStringdot = "轴向长圆通孔.";
 std::string DirectionLongRoundThroughHoleStringdot(DirectionLongRoundThroughHoleNXStringdot.GetUTF8Text());
 
-	NXString DirectionBlindHole_31NXStringdot = "轴向盲孔.";
+	NXString DirectionBlindHole_31NXStringdot = "轴向普通盲孔.";
 std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetUTF8Text());
+
+	NXString DirectionRoundBottomBlindHoleNXStringdot = "轴向倒圆角盲孔.";
+std::string DirectionRoundBottomBlindHoleStringdot(DirectionRoundBottomBlindHoleNXStringdot.GetUTF8Text());
 
 	NXString DirectionBlindHoleNXStringdot = "轴向无倒角盲孔.";//子分类
 	std::string DirectionBlindHoleStringdot(DirectionBlindHoleNXStringdot.GetUTF8Text());
@@ -4482,7 +4492,12 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 			{
 				HoleClassflyList.push_back(DirectionLongRoundThroughHoleNXString);
 			}
-			NXString DirectionBlindHole_31NXString = "+ 轴向盲孔类";
+			NXString DirectionRoundBottomBlindHoleNXString = "+ 轴向倒圆角盲孔类";
+			if (Feature_DirectionRoundBottomBlindHole.size()>0)
+			{
+				HoleClassflyList.push_back(DirectionRoundBottomBlindHoleNXString);
+			}
+			NXString DirectionBlindHole_31NXString = "+ 轴向普通盲孔类";
 			if (Feature_DirectionBlindHole_31.size()>0)
 			{
 				HoleClassflyList.push_back(DirectionBlindHole_31NXString);
@@ -5391,7 +5406,7 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 		{
 			NXString BelongNXString = *iter;
 			std::string BelongString(BelongNXString.GetUTF8Text());
-			if (BelongString.find(Pointstring) || BelongString.find(ColonString) != std::string::npos)
+			if (BelongString.find(Pointstring) != std::string::npos || BelongString.find(ColonString) != std::string::npos)
 			{
 				listStrings.erase(iter);
 				iter = listStrings.begin();
@@ -5438,7 +5453,7 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 		{
 			NXString BelongNXString = *iter;
 			std::string BelongString(BelongNXString.GetUTF8Text());
-			if (BelongString.find(Pointstring) || BelongString.find(ColonString) != std::string::npos)
+			if (BelongString.find(Pointstring) != std::string::npos || BelongString.find(ColonString) != std::string::npos)
 			{
 				listStrings.erase(iter);
 				iter = listStrings.begin();
@@ -5459,7 +5474,7 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 		std::vector<NXString> AddStringList;
 		std::vector<NXString>::iterator iter = listStrings.begin();
 		iter += iRowIndex;
-		*iter = "- 轴向盲孔类";
+		*iter = "- 轴向普通盲孔类";
 		for (std::vector<DirectionBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionBlindHole_31.size(); ii++)
 		{
 			int index = ii + 1;
@@ -5467,7 +5482,7 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 			sprintf(StringIndex, "%d", index);
 			NXString NXStringIndex = StringIndex;
 			delete StringIndex;
-			NXString HoleSpyResultDisplayString = "  + 轴向盲孔." + NXStringIndex;
+			NXString HoleSpyResultDisplayString = "  + 轴向普通盲孔." + NXStringIndex;
 			AddStringList.push_back(HoleSpyResultDisplayString);
 		}
 		iter++;
@@ -5479,13 +5494,13 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 	{
 		std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
 		iter += iRowIndex;
-		*iter = "+ 轴向盲孔类";
+		*iter = "+ 轴向普通盲孔类";
 		iter++;
 		while (iter != listStrings.end())
 		{
 			NXString BelongNXString = *iter;
 			std::string BelongString(BelongNXString.GetUTF8Text());
-			if (BelongString.find(Pointstring) || BelongString.find(ColonString) != std::string::npos)
+			if (BelongString.find(Pointstring) != std::string::npos || BelongString.find(ColonString) != std::string::npos)
 			{
 				listStrings.erase(iter);
 				iter = listStrings.begin();
@@ -5494,6 +5509,46 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 			else break;
 		}
 	}
+	}
+
+	else if (FeatureNameString.find(DirectionRoundBottomBlindHoleString) != std::string::npos)
+	{
+		NXString PlusNXString = "+";
+		std::string PlusString(PlusNXString.GetUTF8Text());
+
+		if (FeatureNameString.find(PlusString) != string::npos)
+		{
+			std::vector<NXString> AddStringList;
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "- 轴向倒圆角盲孔类";
+			for (std::vector<DirectionRoundBottomBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionRoundBottomBlindHole.size(); ii++)
+			{
+				int index = ii + 1; char* StringIndex = new char; sprintf(StringIndex, "%d", index); NXString NXStringIndex = StringIndex; delete StringIndex;
+				NXString HoleSpyResultDisplayString = "  + 轴向倒圆角盲孔." + NXStringIndex;
+				AddStringList.push_back(HoleSpyResultDisplayString);
+			}
+			iter++; listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+			SetAllFeatureColor(DefaultColor);
+			ColorDirectionRoundBottomBlindHole_31(80);
+		}
+		else
+		{
+			std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "+ 轴向倒圆角盲孔类";
+			SetAllFeatureColor(DefaultColor); iter++;
+			while (iter != listStrings.end())
+			{
+				NXString BelongNXString = *iter;
+				std::string BelongString(BelongNXString.GetUTF8Text());
+				if (BelongString.find(Pointstring) != std::string::npos || BelongString.find(ColonString) != std::string::npos)
+				{
+					listStrings.erase(iter); iter = listStrings.begin(); iter += iRowIndex + 1;
+				}
+				else break;
+			}
+		}
 	}
 	//------------------------------------------------壁面通孔-----------------------------------------------
 	else if (FeatureNameString.find(WallNormalHoleString) != std::string::npos)//1级  //G
@@ -6919,7 +6974,7 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 			std::vector<NXString> AddStringList;
 			std::vector<NXString>::iterator iter = listStrings.begin();
 			iter += iRowIndex;
-			*iter = "  - 轴向盲孔." + HoleNumberString;
+			*iter = "  - 轴向普通盲孔." + HoleNumberString;
 
 			DirectionBlindHole_31* EachFeature = Feature_DirectionBlindHole_31[HoleNumber - 1];
 			char* s_TopFaceVector = new char; sprintf(s_TopFaceVector, "%d", (int)EachFeature->TopFaceVector.size());
@@ -6949,7 +7004,7 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 		{
 			std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
 			iter += iRowIndex;
-			*iter = "  + 轴向盲孔." + HoleNumberString;
+			*iter = "  + 轴向普通盲孔." + HoleNumberString;
 			SetAllFeatureColor(DefaultColor);
 			iter++;
 			while (iter != listStrings.end())
@@ -6960,6 +7015,47 @@ std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetU
 				{
 					listStrings.erase(iter); iter = listStrings.begin(); iter += iRowIndex + 1;
 				}
+				else break;
+			}
+		}
+	}
+
+	else if (FeatureNameString.find(DirectionRoundBottomBlindHoleStringdot) != std::string::npos)//第3级 G
+	{
+		char str[5]; int HoleNumber = to_int(FeatureNameString); selectNumber = HoleNumber;
+		sprintf(str, "%d", HoleNumber); std::string HoleNumberString = str;
+		NXString PlusNXString = "+"; std::string PlusString(PlusNXString.GetUTF8Text());
+		if (FeatureNameString.find(PlusString) != string::npos)
+		{
+			std::vector<NXString> AddStringList;
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "  - 轴向倒圆角盲孔." + HoleNumberString;
+
+			DirectionRoundBottomBlindHole_31* EachFeature = Feature_DirectionRoundBottomBlindHole[HoleNumber - 1];
+			char* s1 = new char; sprintf(s1, "%d", (int)EachFeature->TopFaceVector.size()); NXString ns1 = s1; delete s1; AddStringList.push_back("    顶面：" + ns1 + "个");
+			char* s2 = new char; sprintf(s2, "%d", (int)EachFeature->InWallVector.size()); NXString ns2 = s2; delete s2; AddStringList.push_back("    孔壁：" + ns2 + "个");
+			char* s3 = new char; sprintf(s3, "%d", (int)EachFeature->CircleVector.size()); NXString ns3 = s3; delete s3; AddStringList.push_back("    圆角面：" + ns3 + "个");
+			char* s4 = new char; sprintf(s4, "%d", (int)EachFeature->BottomFaceVector.size()); NXString ns4 = s4; delete s4; AddStringList.push_back("    底面：" + ns4 + "个");
+
+			SetAllFeatureColor(DefaultColor);
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), 186);
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++) UF_OBJ_set_color(EachFeature->InWallVector[j]->Tag(), 103);
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->CircleVector.size(); j++) UF_OBJ_set_color(EachFeature->CircleVector[j]->Tag(), 78);
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) UF_OBJ_set_color(EachFeature->BottomFaceVector[j]->Tag(), 108);
+
+			iter++; listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+		}
+		else
+		{
+			std::vector<NXOpen::NXString>::iterator iter = listStrings.begin(); iter += iRowIndex;
+			*iter = "  + 轴向倒圆角盲孔." + HoleNumberString;
+			SetAllFeatureColor(DefaultColor); iter++;
+			while (iter != listStrings.end())
+			{
+				NXString BelongNXString = *iter; std::string BelongString(BelongNXString.GetUTF8Text());
+				if (BelongString.find(Pointstring) != std::string::npos || BelongString.find(ColonString) != std::string::npos)
+				{ listStrings.erase(iter); iter = listStrings.begin(); iter += iRowIndex + 1; }
 				else break;
 			}
 		}
@@ -12048,6 +12144,23 @@ void FeatureSpy260722::ColorDirectionLongRoundThroughHole_31(int Color)
 			UF_OBJ_set_color(EachFeature->CylinderVector[j]->Tag(), Color);
 		for (std::vector<Face*>::size_type j = 0; j != EachFeature->PlanerVector.size(); j++)
 			UF_OBJ_set_color(EachFeature->PlanerVector[j]->Tag(), Color);
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++)
+			UF_OBJ_set_color(EachFeature->BottomFaceVector[j]->Tag(), Color);
+	}
+}
+
+void FeatureSpy260722::ColorDirectionRoundBottomBlindHole_31(int Color)
+{
+	for (std::vector<DirectionRoundBottomBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionRoundBottomBlindHole.size(); ii++)
+	{
+		DirectionRoundBottomBlindHole_31* EachFeature = Feature_DirectionRoundBottomBlindHole[ii];
+
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
+			UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), Color);
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++)
+			UF_OBJ_set_color(EachFeature->InWallVector[j]->Tag(), Color);
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->CircleVector.size(); j++)
+			UF_OBJ_set_color(EachFeature->CircleVector[j]->Tag(), Color);
 		for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++)
 			UF_OBJ_set_color(EachFeature->BottomFaceVector[j]->Tag(), Color);
 	}

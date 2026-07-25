@@ -66,6 +66,7 @@ DllExport void DirectionMillRecognition_31(
     std::vector<NXOpen::Face*>& LeftSealHole_FaceVector,
     std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole,
     std::vector<NXOpen::Face*>& SealFace_DirectionLongRoundThroughHole,
+    std::vector<NXOpen::Face*>& SealFace_DirectionRoundBottomBlindHole,
     std::vector<NXOpen::Face*>& SealFace_DirectionBlindHole
 );
 
@@ -74,9 +75,11 @@ DllExport void CreateDirectionMillFeature_31(
     NXOpen::Vector3d _Approach_Normal,
     const std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole,
     const std::vector<NXOpen::Face*>& SealFace_DirectionLongRoundThroughHole,
+    const std::vector<NXOpen::Face*>& SealFace_DirectionRoundBottomBlindHole,
     const std::vector<NXOpen::Face*>& SealFace_DirectionBlindHole,
     std::vector<DirectionStepThroughHole_31*>& Feature_DirectionStepThroughHole,
     std::vector<DirectionLongRoundThroughHole_31*>& Feature_DirectionLongRoundThroughHole,
+    std::vector<DirectionRoundBottomBlindHole_31*>& Feature_DirectionRoundBottomBlindHole,
     std::vector<DirectionBlindHole_31*>& Feature_DirectionBlindHole
 );
 

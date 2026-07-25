@@ -187,11 +187,20 @@ struct DirectionLongRoundThroughHole_31
 	char* name;
 };
 
-//新模型轴向盲孔
+//新模型轴向普通盲孔
 struct DirectionBlindHole_31
 {
 	std::vector<NXOpen::Face*> TopFaceVector;
 	std::vector<NXOpen::Face*> InWallVector;
+	std::vector<NXOpen::Face*> BottomFaceVector;
+	char* name;
+};
+//轴向倒圆角盲孔
+struct DirectionRoundBottomBlindHole_31
+{
+	std::vector<NXOpen::Face*> TopFaceVector;
+	std::vector<NXOpen::Face*> InWallVector;
+	std::vector<NXOpen::Face*> CircleVector;
 	std::vector<NXOpen::Face*> BottomFaceVector;
 	char* name;
 };
