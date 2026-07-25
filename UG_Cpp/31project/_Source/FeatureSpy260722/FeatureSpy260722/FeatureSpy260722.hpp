@@ -133,10 +133,10 @@ public:
 	void SetDirectionRightHoleColor(int Color);
 	void SetDirectionBlindHoleColor(int Color);
 
-	void ColorDirectionStepThroughHole_31(int Color);
-	void ColorDirectionLongRoundThroughHole_31(int Color);
-	void ColorDirectionBlindHole_31(int Color);
-	void ColorDirectionRoundBottomBlindHole_31(int Color);
+	void SetDirectionStepThroughHole_31Color(int Color);
+	void SetDirectionLongRoundThroughHole_31Color(int Color);
+	void SetDirectionBlindHole_31Color(int Color);
+	void SetDirectionRoundBottomBlindHole_31Color(int Color);
 
 	void SetWallNormalHoleColor(int Color);
 	void SetWallCircleCombineHoleColor(int Color);

@@ -70,3 +70,68 @@ FeatureSpy260722 修改日志
   
   编译：BUILD_SUCCESS，0错误
   实测：三类孔可在列表展开/收起，子项可选择并高亮不同面类型
+
+[2026-07-24 15:58] 临时调试：确认轴向圆柱面底部倒圆角面的NX Face类型
+  位置：SpyFunctions.cpp DirectionMillRecognition_31/CreateDirectionMillFeature_31
+  内容：添加 UF_MODL_ask_face_data + ListingWindow 输出 SolidFaceType
+  编译：BUILD_SUCCESS
+  结果：确认 FaceTypeBlending = 5（非11）
+  后续：调试代码已删除
+
+[2026-07-24 16:40] 新增轴向倒圆角盲孔（DirectionRoundBottomBlindHole_31）
+  涉及文件：FeaturePublicClass.h / SpyFunctions.h / SpyFunctions.cpp / FeatureSpy260722.hpp / FeatureSpy260722.cpp
+  修改内容：
+  1. FeaturePublicClass.h：新增 DirectionRoundBottomBlindHole_31 结构体（TopFaceVector + InWallVector + CircleVector + BottomFaceVector）
+  2. SpyFunctions.h：函数签名加入 SealFace_DirectionRoundBottomBlindHole 和 Feature_DirectionRoundBottomBlindHole 参数
+  3. SpyFunctions.cpp：识别逻辑（圆柱面+平面+圆角面type=5+底面） + 创建逻辑（new+push_back四组面向量）
+  4. FeatureSpy260722.hpp：新增成员变量和着色函数声明
+  5. FeatureSpy260722.cpp：完整UI管线（清理/调用/分类定义/展开收起/选择/着色）
+  编译：BUILD_SUCCESS，0错误
+
+[2026-07-24 18:29] HoleClassflyList 轴向盲孔类 重命名遗漏修复
+  问题：分类定义已改为轴向普通盲孔类，但HoleClassflyList仍为轴向盲孔类
+  修正：HoleClassflyList插入轴向倒圆角盲孔类条目，并将轴向盲孔类改为轴向普通盲孔类
+  编译：BUILD_SUCCESS，0错误
+
+[2026-07-24 19:10] 编译确认
+  编译：BUILD_SUCCESS，0错误
+
+[2026-07-24 22:05] 编译确认
+  编译：BUILD_SUCCESS，0错误
+
+[2026-07-25 20:50] 核查修复轴向盲孔→轴向普通盲孔命名不一致
+  问题：DirectionBlindHole_31 的展开/收起块和选择块内5处硬编码字符串仍用旧名轴向盲孔
+  文件：FeatureSpy260722.cpp L5477, L5485, L5497, L6977, L7007（各轴向盲孔→轴向普通盲孔）
+  额外修复：FeaturePublicClass.h L190 注释新模型轴向盲孔→新模型轴向普通盲孔
+  编译：BUILD_SUCCESS，0错误
+
+[2026-07-25 21:01] 修复圆角面类型 adjType 错误值
+  问题：圆角面判断使用 adjType == 11，正确值应为 5（FaceTypeBlending）
+  文件：SpyFunctions.cpp L1464（DirectionMillRecognition_31 找BlendFace）、L1933（CreateDirectionMillFeature_31 找CircleFace）
+  编译：BUILD_SUCCESS，0错误
+
+[2026-07-25 22:26] SetAllFeatureColor 扩充四类_31轴向孔
+  问题：SetAllFeatureColor(int i) 未遍历四种_31轴向孔的面，导致清除高亮时遗漏
+  位置：FeatureSpy260722.cpp L9234-9240（原占位注释区域内）
+  插入内容：4个for循环块，分别遍历：
+  - DirectionStepThroughHole_31：TopFace/TopInWall/Planer/BottomInWall/BottomFace
+  - DirectionLongRoundThroughHole_31：TopFace/Cylinder/Planer/BottomFace
+  - DirectionBlindHole_31：TopFace/InWall/BottomFace
+  - DirectionRoundBottomBlindHole_31：TopFace/InWall/Circle/BottomFace
+  编译：BUILD_SUCCESS，0错误
+
+[2026-07-25 22:35] 修复收起分支缺失 SetAllFeatureColor(DefaultColor)
+  问题：阶梯通孔、长圆通孔、普通盲孔的收起（else）分支缺少 SetAllFeatureColor(DefaultColor)，
+        导致点击-号后高亮不消失（仅倒圆角盲孔正常）
+  位置：FeatureSpy260722.cpp L5413, L5460, L5507
+  修正：三处 iter++; 前各插入 SetAllFeatureColor(DefaultColor);
+  编译：BUILD_SUCCESS，0错误
+
+[2026-07-25 22:46] 修复三级选择块收起时误删兄弟孔项
+  问题：点击"+ 轴向阶梯通孔.1"展开后，点击"-"收起时，while循环条件含 Pointstring(".")，
+        导致"+ 轴向阶梯通孔.2"、"。3"等兄弟孔项被误删
+  根因：_31选择块收起分支的while循环用了"Pointstring || ColonString"，
+        但旧代码只用"ColonString"（中文冒号"："）
+  修正：四个_31选择块收起while循环条件改为仅检查 ColonString
+  位置：FeatureSpy260722.cpp L6907, L6973, L7033, L7076
+  编译：BUILD_SUCCESS，0错误
