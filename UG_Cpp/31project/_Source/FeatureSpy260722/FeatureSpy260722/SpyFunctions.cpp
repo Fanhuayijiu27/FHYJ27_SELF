@@ -1037,10 +1037,10 @@ void DirectionMillRecognition_31(
     const std::vector<NXOpen::Face*>& AllFaces,
     NXOpen::Vector3d _Approach_Normal,
     std::vector<NXOpen::Face*>& LeftSealHole_FaceVector,
-    std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole,
-    std::vector<NXOpen::Face*>& SealFace_DirectionLongRoundThroughHole,
-    std::vector<NXOpen::Face*>& SealFace_DirectionRoundBottomBlindHole,
-    std::vector<NXOpen::Face*>& SealFace_DirectionBlindHole
+    std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole_31,
+    std::vector<NXOpen::Face*>& SealFace_DirectionLongRoundThroughHole_31,
+    std::vector<NXOpen::Face*>& SealFace_DirectionRoundBottomBlindHole_31,
+    std::vector<NXOpen::Face*>& SealFace_DirectionBlindHole_31
 )
 {
 	//第一步筛选：找出所有符合条件的轴向内圆柱面
@@ -1221,7 +1221,7 @@ void DirectionMillRecognition_31(
 
 							if (EndFace1 != NULL && EndFace2 != NULL && EndFace1 != EndFace2 && EndFace1 != EachPlanerFace && EndFace2 != EachPlanerFace)
 							{
-								SealFace_DirectionStepThroughHole.push_back(EachFace);
+								SealFace_DirectionStepThroughHole_31.push_back(EachFace);
 								UsedDirectionFaceVector.push_back(EachFace);
 								UsedDirectionFaceVector.push_back(CandidateFace);
 								IsFindStepThroughHole = true;
@@ -1244,7 +1244,7 @@ void DirectionMillRecognition_31(
 		}
 	}
 
-	RemoveDplicateFace(SealFace_DirectionStepThroughHole);
+	RemoveDplicateFace(SealFace_DirectionStepThroughHole_31);
 	RemoveDplicateFace(UsedDirectionFaceVector);
 
 	//第四步3：识别轴向长圆通孔
@@ -1408,12 +1408,12 @@ void DirectionMillRecognition_31(
 
 		Face *OtherCylinderFace = OtherCylinderFaceVector[0];
 
-		SealFace_DirectionLongRoundThroughHole.push_back(EachFace);
+		SealFace_DirectionLongRoundThroughHole_31.push_back(EachFace);
 		UsedDirectionFaceVector.push_back(EachFace);
 		UsedDirectionFaceVector.push_back(OtherCylinderFace);
 	}
 
-	RemoveDplicateFace(SealFace_DirectionLongRoundThroughHole);
+	RemoveDplicateFace(SealFace_DirectionLongRoundThroughHole_31);
 	RemoveDplicateFace(UsedDirectionFaceVector);
 
 	//第四步4：筛选剩余完整圆柱面（非完整圆柱面不再归入盲孔）
@@ -1487,13 +1487,13 @@ void DirectionMillRecognition_31(
 
 			if (BottomPlanerFace != NULL)
 			{
-				SealFace_DirectionRoundBottomBlindHole.push_back(EachFace);
+				SealFace_DirectionRoundBottomBlindHole_31.push_back(EachFace);
 				UsedDirectionFaceVector.push_back(EachFace);
 			}
 		}
 	}
 
-	RemoveDplicateFace(SealFace_DirectionRoundBottomBlindHole);
+	RemoveDplicateFace(SealFace_DirectionRoundBottomBlindHole_31);
 
 	//第四步4b：将剩余未使用的完整圆柱面归为轴向普通盲孔
 	for (std::vector<Face*>::size_type i = 0; i != RemainingFullDirectionFaceVector_31.size(); i++)
@@ -1505,31 +1505,31 @@ void DirectionMillRecognition_31(
 			continue;
 		}
 
-		SealFace_DirectionBlindHole.push_back(EachFace);
+		SealFace_DirectionBlindHole_31.push_back(EachFace);
 		UsedDirectionFaceVector.push_back(EachFace);
 	}
 
-	RemoveDplicateFace(SealFace_DirectionBlindHole);
+	RemoveDplicateFace(SealFace_DirectionBlindHole_31);
 	RemoveDplicateFace(UsedDirectionFaceVector);
 }
 
 //新模型轴向孔特征创建
 void CreateDirectionMillFeature_31(
     NXOpen::Vector3d _Approach_Normal,
-    const std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole,
-    const std::vector<NXOpen::Face*>& SealFace_DirectionLongRoundThroughHole,
-    const std::vector<NXOpen::Face*>& SealFace_DirectionRoundBottomBlindHole,
-    const std::vector<NXOpen::Face*>& SealFace_DirectionBlindHole,
-    std::vector<DirectionStepThroughHole_31*>& Feature_DirectionStepThroughHole,
-    std::vector<DirectionLongRoundThroughHole_31*>& Feature_DirectionLongRoundThroughHole,
-    std::vector<DirectionRoundBottomBlindHole_31*>& Feature_DirectionRoundBottomBlindHole,
-    std::vector<DirectionBlindHole_31*>& Feature_DirectionBlindHole
+    const std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole_31,
+    const std::vector<NXOpen::Face*>& SealFace_DirectionLongRoundThroughHole_31,
+    const std::vector<NXOpen::Face*>& SealFace_DirectionRoundBottomBlindHole_31,
+    const std::vector<NXOpen::Face*>& SealFace_DirectionBlindHole_31,
+    std::vector<DirectionStepThroughHole_31*>& Feature_DirectionStepThroughHole_31,
+    std::vector<DirectionLongRoundThroughHole_31*>& Feature_DirectionLongRoundThroughHole_31,
+    std::vector<DirectionRoundBottomBlindHole_31*>& Feature_DirectionRoundBottomBlindHole_31,
+    std::vector<DirectionBlindHole_31*>& Feature_DirectionBlindHole_31
 )
 {
 	//========== 一、创建轴向两级阶梯通孔 ==========
-	for (std::vector<Face*>::size_type i = 0; i != SealFace_DirectionStepThroughHole.size(); i++)
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_DirectionStepThroughHole_31.size(); i++)
 	{
-		Face *EachFace = SealFace_DirectionStepThroughHole[i];
+		Face *EachFace = SealFace_DirectionStepThroughHole_31[i];
 
 		std::vector<Face*> EachAd_FaceVector;
 		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
@@ -1683,7 +1683,7 @@ void CreateDirectionMillFeature_31(
 							Feature->BottomFaceVector.push_back(BottomFace);
 							Feature->name = NULL;
 
-							Feature_DirectionStepThroughHole.push_back(Feature);
+							Feature_DirectionStepThroughHole_31.push_back(Feature);
 							IsCreated = true;
 							break;
 						}
@@ -1699,9 +1699,9 @@ void CreateDirectionMillFeature_31(
 	}
 
 	//========== 二、创建轴向长圆通孔 ==========
-	for (std::vector<Face*>::size_type i = 0; i != SealFace_DirectionLongRoundThroughHole.size(); i++)
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_DirectionLongRoundThroughHole_31.size(); i++)
 	{
-		Face *EachFace = SealFace_DirectionLongRoundThroughHole[i];
+		Face *EachFace = SealFace_DirectionLongRoundThroughHole_31[i];
 
 		std::vector<Face*> EachAd_FaceVector;
 		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
@@ -1905,13 +1905,13 @@ void CreateDirectionMillFeature_31(
 		Feature->BottomFaceVector.push_back(BottomFace);
 		Feature->name = NULL;
 
-		Feature_DirectionLongRoundThroughHole.push_back(Feature);
+		Feature_DirectionLongRoundThroughHole_31.push_back(Feature);
 	}
 
 	//========== 三、创建轴向倒圆角盲孔 ==========
-	for (std::vector<Face*>::size_type i = 0; i != SealFace_DirectionRoundBottomBlindHole.size(); i++)
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_DirectionRoundBottomBlindHole_31.size(); i++)
 	{
-		Face *EachFace = SealFace_DirectionRoundBottomBlindHole[i];
+		Face *EachFace = SealFace_DirectionRoundBottomBlindHole_31[i];
 
 		std::vector<Face*> EachAd_FaceVector;
 		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
@@ -1969,13 +1969,13 @@ void CreateDirectionMillFeature_31(
 		Feature->BottomFaceVector.push_back(BottomFace);
 		Feature->name = NULL;
 
-		Feature_DirectionRoundBottomBlindHole.push_back(Feature);
+		Feature_DirectionRoundBottomBlindHole_31.push_back(Feature);
 	}
 
 	//========== 四、创建轴向普通盲孔 ==========
-	for (std::vector<Face*>::size_type i = 0; i != SealFace_DirectionBlindHole.size(); i++)
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_DirectionBlindHole_31.size(); i++)
 	{
-		Face *EachFace = SealFace_DirectionBlindHole[i];
+		Face *EachFace = SealFace_DirectionBlindHole_31[i];
 
 		std::vector<Face*> EachAd_FaceVector;
 		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
@@ -2031,7 +2031,7 @@ void CreateDirectionMillFeature_31(
 		Feature->BottomFaceVector.push_back(BottomFace);
 		Feature->name = NULL;
 
-		Feature_DirectionBlindHole.push_back(Feature);
+		Feature_DirectionBlindHole_31.push_back(Feature);
 	}
 }
 

@@ -135,3 +135,29 @@ FeatureSpy260722 修改日志
   修正：四个_31选择块收起while循环条件改为仅检查 ColonString
   位置：FeatureSpy260722.cpp L6907, L6973, L7033, L7076
   编译：BUILD_SUCCESS，0错误
+
+[2026-07-26 18:27] _31 函数内 SealFace/Feature 向量名全部补上_31后缀
+  问题：DirectionMillRecognition_31 和 CreateDirectionMillFeature_31 函数中，
+        SealFace_DirectionBlindHole / Feature_DirectionBlindHole 等变量末尾缺失 _31 后缀。
+        同时补全 StepThrough / LongRound / RoundBottomBlindHole 三类（之前 git checkout 丢失）。
+  文件：SpyFunctions.h / SpyFunctions.cpp / FeatureSpy260722.cpp
+  修改内容：
+  1. SpyFunctions.h —— _31函数声明中所有SealFace/Feature参数名全部加上_31
+  2. SpyFunctions.cpp —— _31函数定义参数声明、函数体内使用全部加上_31后缀
+  3. FeatureSpy260722.cpp —— 调用方局部变量 SealFace_DirectionBlindHole → SealFace_DirectionBlindHole_31
+  注意：旧函数（DirectionMillRecognition / CreateDirectionMillFeature）的参数名保持不变。
+  BUILD_SUCCESS，0错误。
+
+[2026-07-26 20:47] 修复 LeftSealHole_FaceVector1 声明被误注释 + 补全 _31 后缀
+  问题1：strEnum1 == '孔' 分支中，旧特征代码注释时误将 LeftSealHole_FaceVector1 声明注释，
+         导致 DirectionMillRecognition_31 调用编译失败（L771 引用未声明变量）。
+  问题2：_31 函数内 SealFace_DirectionBlindHole / Feature_DirectionBlindHole 变量末尾缺失 _31 后缀，
+         同时补全 StepThrough / LongRound / RoundBottomBlindHole 三类。
+  文件：SpyFunctions.h / SpyFunctions.cpp / FeatureSpy260722.cpp
+  修改内容：
+  1. FeatureSpy260722.cpp L759 —— 取消注释 LeftSealHole_FaceVector1 声明
+  2. SpyFunctions.h —— _31 函数声明中所有 SealFace/Feature 参数名加上 _31
+  3. SpyFunctions.cpp —— _31 函数参数声明及函数体使用全部加上 _31
+  4. FeatureSpy260722.cpp —— 调用方局部变量 SealFace_DirectionBlindHole → _31
+  5. FeatureSpy260722.cpp L1285-1293 —— 补充 Feature_DirectionRoundBottomBlindHole_31 显示条件
+  BUILD_SUCCESS，0错误。

@@ -404,494 +404,515 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 			strcpy_s(crstring1, 133, nxStrEnum1.GetLocaleText());
 			strEnum1 = crstring1;
 
-			if (strEnum1 == "全部特征")
+			// if (strEnum1 == "全部特征")
+			// {
+			// 	/*uc1601("全部", 1);*/
+			// 	SealFace_NormalBoss.clear();
+			// 	SealFace_NoSideBoss.clear();
+			// 	SealFace_DoubleLayerBoss.clear();
+			// 	Feature_NormalBoss.clear();
+			// 	Feature_NoSideBoss.clear();
+			// 	Feature_DoubleLayerBoss.clear();
+
+			// 	BossRecognitionAndCreate(AllFaces, SealFace_NormalBoss, Feature_NormalBoss,
+			// 		SealFace_NoSideBoss, Feature_NoSideBoss,
+			// 		SealFace_DoubleLayerBoss, Feature_DoubleLayerBoss, _Approach_Normal, workPart);
+			// 	SealFace_CircularGroove0.clear();
+			// 	Feature_CircularGroove0.clear();
+			// 	CircularGrooveRecognition(AllFaces, Begin_Face, workPart, SealFace_CircularGroove0, SealFace_CircularGroove1, Begin_Face);
+			// 	/*int IsOrdering = DifineDialogBox("是否进行种子面排序");
+			// 	if (IsOrdering == 5)
+			// 	{
+			// 	OrderCircularGroove(SealFace_CircularGroove0, Begin_Face);
+			// 	OrderCircularGroove(SealFace_CircularGroove1, Begin_Face);
+			// 	}*/
+
+			// 	OrderCircularGroove(SealFace_CircularGroove0, Begin_Face);
+			// 	OrderCircularGroove(SealFace_CircularGroove1, Begin_Face);
+
+			// 	CreateCircularGrooveFeature(Begin_Face, SealFace_CircularGroove0, SealFace_CircularGroove1, Feature_CircularGroove0, Feature_CircularGroove1);
+			// 	//曲面/下陷槽
+			// 	SealFace_SubsidenceGroove.clear();
+			// 	Feature_SubsidenceGroove.clear();
+			// 	SubsidenceGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace, ParallelPlaneFace, SealFace_SubsidenceGroove, SealFace_HookFaceRib);
+			// 	CreateSubsidenceGrooveFeature(SealFace_SubsidenceGroove, Feature_SubsidenceGroove, Begin_Face);
+
+			// 	//平面浅槽
+			// 	SealFace_PlanerBlindGroove.clear();
+			// 	Feature_PlanerBlindGroove.clear();
+			// 	PlanerBlindGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace,
+			// 		ParallelPlaneFace, SealFace_PlanerBlindGroove);
+			// 	/*int IsOrdering2 = DifineDialogBox("是否进行种子面排序");
+			// 	if (IsOrdering2 == 5)
+			// 	{
+			// 	OrderingFace(SealFace_PlanerBlindGroove, _Approach_Normal);
+			// 	}*/
+
+			// 	OrderingFace(SealFace_PlanerBlindGroove, _Approach_Normal);
+			// 	CreatePlanerBlindGrooveFeature(SealFace_PlanerBlindGroove, Feature_PlanerBlindGroove);
+			// 	//通槽
+			// 	SealFace_PassGroove.clear();
+			// 	Feature_PassGroove.clear();
+			// 	PassGrooveRecognition(AllFaces, SealFace_PassGroove);
+			// 	/*int IsOrdering3 = DifineDialogBox("是否通槽进行种子面排序");
+			// 	if (IsOrdering3 == 5)
+			// 	{
+			// 	OrderingFace(SealFace_PassGroove, _Approach_Normal);
+			// 	}*/
+			// 	OrderingFace(SealFace_PassGroove, _Approach_Normal);
+			// 	CreatePassGrooveFeature(SealFace_PassGroove, Feature_PassGroove);
+
+			// 	Feature_DirectionNormalHole.clear();//普通通孔
+			// 	Feature_DirectionRightHole.clear();//倒斜角通孔
+			// 	Feature_DirectionBlindHole.clear();//盲孔
+
+
+			// //-----------------------------     31新项目   -----------------------------------
+
+			// 	Feature_DirectionStepThroughHole_31.clear();
+			// 	Feature_DirectionLongRoundThroughHole_31.clear();
+			// 	Feature_DirectionBlindHole_31.clear();
+			// 	Feature_DirectionRoundBottomBlindHole_31.clear();
+
+
+
+
+
+			// //^^^--------------------------     31新项目   -----------------------------------
+
+
+
+			// 	Feature_WallNormalHole.clear();
+			// 	Feature_WallCircleCombineHole.clear();
+			// 	Feature_RibCombineHole.clear();
+			// 	/*Feature_RibotherHole.clear();*/
+
+
+			// 	Feature_BossNormalHole.clear();
+			// 	Feature_BossOneRightHole.clear();
+			// 	Feature_BossOneCircleHole.clear();
+			// 	Feature_BossDoubleRightHole.clear();
+			// 	Feature_BossDoubleCircleHole.clear();
+			// 	Feature_BossOneRightOneCircleHole.clear();
+			// 	Feature_BossManyLayerHole.clear();
+			// 	Feature_BossOutsideWideCombineHole.clear();
+			// 	Feature_BossInsideWideCombineHole.clear();
+			// 	Feature_BossMidCricleCombineHole.clear();
+			// 	Feature_BossNormalBlindHole.clear();
+			// 	Feature_BossRightBlindHole.clear();
+			// 	SealFace_DirectionNormalHole.clear();//普通通孔
+			// 	SealFace_DirectionRightHole.clear();//倒斜角通孔
+			// 	SealFace_DirectionBlindHole.clear();//盲孔
+
+
+			// 	SealFace_WallNormalHole.clear();
+			// 	SealFace_WallCircleCombineHole.clear();
+
+
+			// 	SealFace_RibCombineHole.clear();
+			// 	SealFace_BossNormalHole.clear();
+			// 	SealFace_BossOneRightHole.clear();
+			// 	SealFace_BossOneCircleHole.clear();
+			// 	SealFace_BossDoubleRightHole.clear();
+			// 	SealFace_BossDoubleCircleHole.clear();
+			// 	SealFace_BossOneRightOneCircleHole.clear();
+			// 	SealFace_BossManyLayerHole.clear();
+			// 	SealFace_BossOutsideWideCombineHole.clear();
+			// 	SealFace_BossInsideWideCombineHole.clear();
+			// 	SealFace_BossMidCricleCombineHole.clear();
+			// 	SealFace_BossNormalBlindHole.clear();
+			// 	SealFace_BossRightBlindHole.clear();
+
+			// 	SealFace_otherHole1.clear();
+			// 	SealFace_otherHole2.clear();
+			// 	SealFace_otherHole3.clear();
+
+			// 	Feature_otherHole1.clear();
+			// 	Feature_otherHole2.clear();
+			// 	Feature_otherHole3.clear();
+
+			// 	std::vector<NXOpen::Face *>LeftSealHole_FaceVector1;
+			// 	//新模型轴向孔种子面识别
+			// 	std::vector<Face*> SealFace_DirectionStepThroughHole_31;
+			// 	std::vector<Face*> SealFace_DirectionLongRoundThroughHole_31;
+			// 	std::vector<Face*> SealFace_DirectionRoundBottomBlindHole_31;
+			// 	std::vector<Face*> SealFace_DirectionBlindHole_31;
+			// 	DirectionMillRecognition_31(
+			// 		AllFaces,
+			// 		_Approach_Normal,
+			// 		LeftSealHole_FaceVector1,
+			// 		SealFace_DirectionStepThroughHole_31,
+			// 		SealFace_DirectionLongRoundThroughHole_31, SealFace_DirectionRoundBottomBlindHole_31,
+			// 		SealFace_DirectionBlindHole_31
+			// 	);
+			// 	CreateDirectionMillFeature_31(
+			// 		_Approach_Normal,
+			// 		SealFace_DirectionStepThroughHole_31,
+			// 		SealFace_DirectionLongRoundThroughHole_31, SealFace_DirectionRoundBottomBlindHole_31,
+			// 		SealFace_DirectionBlindHole_31,
+			// 		Feature_DirectionStepThroughHole_31,
+			// 		Feature_DirectionLongRoundThroughHole_31,
+			// 		Feature_DirectionRoundBottomBlindHole_31, Feature_DirectionBlindHole_31
+			// 	);
+			// 	std::vector<NXOpen::Face *>LeftSealHole_FaceVector2;
+
+			// 	/*int IsOrdering = DifineDialogBox("是否孔的进行种子面排序");
+			// 	if (IsOrdering == 5)
+			// 	{
+			// 	OrderBodyHole(LeftSealHole_FaceVector1, Begin_Face);
+			// 	}*/
+
+			// 	OrderBodyHole(LeftSealHole_FaceVector1, Begin_Face);
+
+			// 	//识别壁面和筋面的孔
+			// 	WallAndRibMillRecognition(LeftSealHole_FaceVector1, LeftSealHole_FaceVector2
+			// 		, SealFace_WallNormalHole, SealFace_WallCircleCombineHole, SealFace_RibCombineHole);
+			// 	//构建壁面和筋面的孔特征
+			// 	CreateWallAndRibMillFeature(SealFace_WallNormalHole, SealFace_WallCircleCombineHole, SealFace_RibCombineHole,
+			// 		Feature_WallNormalHole, Feature_WallCircleCombineHole, Feature_RibCombineHole);
+			// 	std::vector<NXOpen::Face *>LeftSealHole_FaceVector3;
+			// 	//识别凸台非复合的孔
+			// 	BossHoleRecognition1(LeftSealHole_FaceVector2, LeftSealHole_FaceVector3,
+			// 		SealFace_BossNormalHole,//凸台通孔
+			// 		SealFace_BossOneRightHole,//凸台单侧斜角通孔
+			// 		SealFace_BossOneCircleHole,//凸台单侧圆角通孔
+			// 		SealFace_BossDoubleRightHole,//凸台双侧斜角通孔
+			// 		SealFace_BossDoubleCircleHole,//凸台双侧圆角通孔
+			// 		SealFace_BossOneRightOneCircleHole,//凸台单侧直角单侧圆角通孔
+			// 		SealFace_BossNormalBlindHole,//凸台无倒角盲孔
+			// 		SealFace_BossRightBlindHole);//凸台倒斜角盲孔
+
+			// 	std::vector<NXOpen::Face *>LeftSealHole_FaceVector4;
+
+			// 	//凸台复合孔识别
+			// 	BossCombineHoleRecognition(LeftSealHole_FaceVector3, LeftSealHole_FaceVector4,
+			// 		SealFace_BossManyLayerHole,
+			// 		SealFace_BossOutsideWideCombineHole,
+			// 		SealFace_BossInsideWideCombineHole,
+			// 		SealFace_BossMidCricleCombineHole);
+			// 	//构建凸台孔特征
+			// 	CreateBossHoleFeature(SealFace_BossNormalHole, SealFace_BossOneRightHole, SealFace_BossOneCircleHole,
+			// 		SealFace_BossDoubleRightHole, SealFace_BossDoubleCircleHole, SealFace_BossOneRightOneCircleHole,
+			// 		SealFace_BossNormalBlindHole, SealFace_BossRightBlindHole, SealFace_BossManyLayerHole,
+			// 		SealFace_BossOutsideWideCombineHole, SealFace_BossInsideWideCombineHole, SealFace_BossMidCricleCombineHole,
+			// 		Feature_BossNormalHole, Feature_BossOneRightHole, Feature_BossOneCircleHole,
+			// 		Feature_BossDoubleRightHole, Feature_BossDoubleCircleHole, Feature_BossOneRightOneCircleHole,
+			// 		Feature_BossManyLayerHole, Feature_BossOutsideWideCombineHole, Feature_BossInsideWideCombineHole,
+			// 		Feature_BossMidCricleCombineHole, Feature_BossNormalBlindHole, Feature_BossRightBlindHole);
+
+			// 	//----------------//其它孔识别----------------------------------------------------------------------------------------------------------------
+			// 	OtherHoleRecognition1(LeftSealHole_FaceVector4, SealFace_otherHole1, SealFace_otherHole2, SealFace_otherHole3); //其它孔)
+			// 	CreatOtherHoleFeature(SealFace_otherHole1, SealFace_otherHole2, SealFace_otherHole3, Feature_otherHole1, Feature_otherHole2, Feature_otherHole3);
+
+			// 	Feature_DirectionRib.clear();
+			// 	SealFace_DirectionRib.clear();
+
+			// 	Feature_NoLimitRib.clear();
+			// 	SealFace_NoLimitRib.clear();
+
+			// 	SealFace_SideLimitRib.clear();
+			// 	Feature_SideLimitRib.clear();
+
+			// 	SealFace_HookFaceRib.clear();
+			// 	Feature_HookFaceRib.clear();
+
+			// 	//20230419新添加，该筋特征在创建特征时与下陷槽一起创建，与下陷槽一起识别，构建槽约束筋
+			// 	SubsidenceGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace, ParallelPlaneFace, SealFace_SubsidenceGroove, SealFace_HookFaceRib);
+			// 	CreateHookFaceRibFeature(SealFace_HookFaceRib, Feature_HookFaceRib, Feature_DirectionRib, _Approach_Normal);
+
+
+			// }
+
+
+			if (strEnum1 == "凸台")
 			{
-				/*uc1601("全部", 1);*/
-				SealFace_NormalBoss.clear();
-				SealFace_NoSideBoss.clear();
-				SealFace_DoubleLayerBoss.clear();
-				Feature_NormalBoss.clear();
-				Feature_NoSideBoss.clear();
-				Feature_DoubleLayerBoss.clear();
+				// /*uc1601("凸台", 1);*/
+				// SealFace_NormalBoss.clear();
+				// SealFace_NoSideBoss.clear();
+				// SealFace_DoubleLayerBoss.clear();
+				// Feature_NormalBoss.clear();
+				// Feature_NoSideBoss.clear();
+				// Feature_DoubleLayerBoss.clear();
 
-				BossRecognitionAndCreate(AllFaces, SealFace_NormalBoss, Feature_NormalBoss,
-					SealFace_NoSideBoss, Feature_NoSideBoss,
-					SealFace_DoubleLayerBoss, Feature_DoubleLayerBoss, _Approach_Normal, workPart);
-				SealFace_CircularGroove0.clear();
-				Feature_CircularGroove0.clear();
-				CircularGrooveRecognition(AllFaces, Begin_Face, workPart, SealFace_CircularGroove0, SealFace_CircularGroove1, Begin_Face);
-				/*int IsOrdering = DifineDialogBox("是否进行种子面排序");
-				if (IsOrdering == 5)
-				{
-				OrderCircularGroove(SealFace_CircularGroove0, Begin_Face);
-				OrderCircularGroove(SealFace_CircularGroove1, Begin_Face);
-				}*/
-
-				OrderCircularGroove(SealFace_CircularGroove0, Begin_Face);
-				OrderCircularGroove(SealFace_CircularGroove1, Begin_Face);
-
-				CreateCircularGrooveFeature(Begin_Face, SealFace_CircularGroove0, SealFace_CircularGroove1, Feature_CircularGroove0, Feature_CircularGroove1);
-				//曲面/下陷槽
-				SealFace_SubsidenceGroove.clear();
-				Feature_SubsidenceGroove.clear();
-				SubsidenceGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace, ParallelPlaneFace, SealFace_SubsidenceGroove, SealFace_HookFaceRib);
-				CreateSubsidenceGrooveFeature(SealFace_SubsidenceGroove, Feature_SubsidenceGroove, Begin_Face);
-
-				//平面浅槽
-				SealFace_PlanerBlindGroove.clear();
-				Feature_PlanerBlindGroove.clear();
-				PlanerBlindGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace,
-					ParallelPlaneFace, SealFace_PlanerBlindGroove);
-				/*int IsOrdering2 = DifineDialogBox("是否进行种子面排序");
-				if (IsOrdering2 == 5)
-				{
-				OrderingFace(SealFace_PlanerBlindGroove, _Approach_Normal);
-				}*/
-
-				OrderingFace(SealFace_PlanerBlindGroove, _Approach_Normal);
-				CreatePlanerBlindGrooveFeature(SealFace_PlanerBlindGroove, Feature_PlanerBlindGroove);
-				//通槽
-				SealFace_PassGroove.clear();
-				Feature_PassGroove.clear();
-				PassGrooveRecognition(AllFaces, SealFace_PassGroove);
-				/*int IsOrdering3 = DifineDialogBox("是否通槽进行种子面排序");
-				if (IsOrdering3 == 5)
-				{
-				OrderingFace(SealFace_PassGroove, _Approach_Normal);
-				}*/
-				OrderingFace(SealFace_PassGroove, _Approach_Normal);
-				CreatePassGrooveFeature(SealFace_PassGroove, Feature_PassGroove);
-
-				Feature_DirectionNormalHole.clear();//普通通孔
-				Feature_DirectionRightHole.clear();//倒斜角通孔
-				Feature_DirectionBlindHole.clear();//盲孔
-
-
-
-				Feature_DirectionStepThroughHole.clear();
-				Feature_DirectionLongRoundThroughHole.clear();
-				Feature_DirectionBlindHole_31.clear();
-				Feature_DirectionRoundBottomBlindHole.clear();
-				Feature_WallNormalHole.clear();
-				Feature_WallCircleCombineHole.clear();
-				Feature_RibCombineHole.clear();
-				/*Feature_RibotherHole.clear();*/
-
-
-				Feature_BossNormalHole.clear();
-				Feature_BossOneRightHole.clear();
-				Feature_BossOneCircleHole.clear();
-				Feature_BossDoubleRightHole.clear();
-				Feature_BossDoubleCircleHole.clear();
-				Feature_BossOneRightOneCircleHole.clear();
-				Feature_BossManyLayerHole.clear();
-				Feature_BossOutsideWideCombineHole.clear();
-				Feature_BossInsideWideCombineHole.clear();
-				Feature_BossMidCricleCombineHole.clear();
-				Feature_BossNormalBlindHole.clear();
-				Feature_BossRightBlindHole.clear();
-				SealFace_DirectionNormalHole.clear();//普通通孔
-				SealFace_DirectionRightHole.clear();//倒斜角通孔
-				SealFace_DirectionBlindHole.clear();//盲孔
-
-
-				SealFace_WallNormalHole.clear();
-				SealFace_WallCircleCombineHole.clear();
-
-
-				SealFace_RibCombineHole.clear();
-				SealFace_BossNormalHole.clear();
-				SealFace_BossOneRightHole.clear();
-				SealFace_BossOneCircleHole.clear();
-				SealFace_BossDoubleRightHole.clear();
-				SealFace_BossDoubleCircleHole.clear();
-				SealFace_BossOneRightOneCircleHole.clear();
-				SealFace_BossManyLayerHole.clear();
-				SealFace_BossOutsideWideCombineHole.clear();
-				SealFace_BossInsideWideCombineHole.clear();
-				SealFace_BossMidCricleCombineHole.clear();
-				SealFace_BossNormalBlindHole.clear();
-				SealFace_BossRightBlindHole.clear();
-
-				SealFace_otherHole1.clear();
-				SealFace_otherHole2.clear();
-				SealFace_otherHole3.clear();
-
-				Feature_otherHole1.clear();
-				Feature_otherHole2.clear();
-				Feature_otherHole3.clear();
-
-				std::vector<NXOpen::Face *>LeftSealHole_FaceVector1;
-				//新模型轴向孔种子面识别
-				std::vector<Face*> SealFace_DirectionStepThroughHole;
-				std::vector<Face*> SealFace_DirectionLongRoundThroughHole;
-				std::vector<Face*> SealFace_DirectionRoundBottomBlindHole;
-				std::vector<Face*> SealFace_DirectionBlindHole;
-				DirectionMillRecognition_31(
-					AllFaces,
-					_Approach_Normal,
-					LeftSealHole_FaceVector1,
-					SealFace_DirectionStepThroughHole,
-					SealFace_DirectionLongRoundThroughHole, SealFace_DirectionRoundBottomBlindHole,
-					SealFace_DirectionBlindHole
-				);
-				CreateDirectionMillFeature_31(
-					_Approach_Normal,
-					SealFace_DirectionStepThroughHole,
-					SealFace_DirectionLongRoundThroughHole, SealFace_DirectionRoundBottomBlindHole,
-					SealFace_DirectionBlindHole,
-					Feature_DirectionStepThroughHole,
-					Feature_DirectionLongRoundThroughHole,
-					Feature_DirectionRoundBottomBlindHole, Feature_DirectionBlindHole_31
-				);
-				std::vector<NXOpen::Face *>LeftSealHole_FaceVector2;
-
-				/*int IsOrdering = DifineDialogBox("是否孔的进行种子面排序");
-				if (IsOrdering == 5)
-				{
-				OrderBodyHole(LeftSealHole_FaceVector1, Begin_Face);
-				}*/
-
-				OrderBodyHole(LeftSealHole_FaceVector1, Begin_Face);
-
-				//识别壁面和筋面的孔
-				WallAndRibMillRecognition(LeftSealHole_FaceVector1, LeftSealHole_FaceVector2
-					, SealFace_WallNormalHole, SealFace_WallCircleCombineHole, SealFace_RibCombineHole);
-				//构建壁面和筋面的孔特征
-				CreateWallAndRibMillFeature(SealFace_WallNormalHole, SealFace_WallCircleCombineHole, SealFace_RibCombineHole,
-					Feature_WallNormalHole, Feature_WallCircleCombineHole, Feature_RibCombineHole);
-				std::vector<NXOpen::Face *>LeftSealHole_FaceVector3;
-				//识别凸台非复合的孔
-				BossHoleRecognition1(LeftSealHole_FaceVector2, LeftSealHole_FaceVector3,
-					SealFace_BossNormalHole,//凸台通孔
-					SealFace_BossOneRightHole,//凸台单侧斜角通孔
-					SealFace_BossOneCircleHole,//凸台单侧圆角通孔
-					SealFace_BossDoubleRightHole,//凸台双侧斜角通孔
-					SealFace_BossDoubleCircleHole,//凸台双侧圆角通孔
-					SealFace_BossOneRightOneCircleHole,//凸台单侧直角单侧圆角通孔
-					SealFace_BossNormalBlindHole,//凸台无倒角盲孔
-					SealFace_BossRightBlindHole);//凸台倒斜角盲孔
-
-				std::vector<NXOpen::Face *>LeftSealHole_FaceVector4;
-
-				//凸台复合孔识别
-				BossCombineHoleRecognition(LeftSealHole_FaceVector3, LeftSealHole_FaceVector4,
-					SealFace_BossManyLayerHole,
-					SealFace_BossOutsideWideCombineHole,
-					SealFace_BossInsideWideCombineHole,
-					SealFace_BossMidCricleCombineHole);
-				//构建凸台孔特征
-				CreateBossHoleFeature(SealFace_BossNormalHole, SealFace_BossOneRightHole, SealFace_BossOneCircleHole,
-					SealFace_BossDoubleRightHole, SealFace_BossDoubleCircleHole, SealFace_BossOneRightOneCircleHole,
-					SealFace_BossNormalBlindHole, SealFace_BossRightBlindHole, SealFace_BossManyLayerHole,
-					SealFace_BossOutsideWideCombineHole, SealFace_BossInsideWideCombineHole, SealFace_BossMidCricleCombineHole,
-					Feature_BossNormalHole, Feature_BossOneRightHole, Feature_BossOneCircleHole,
-					Feature_BossDoubleRightHole, Feature_BossDoubleCircleHole, Feature_BossOneRightOneCircleHole,
-					Feature_BossManyLayerHole, Feature_BossOutsideWideCombineHole, Feature_BossInsideWideCombineHole,
-					Feature_BossMidCricleCombineHole, Feature_BossNormalBlindHole, Feature_BossRightBlindHole);
-
-				//----------------//其它孔识别----------------------------------------------------------------------------------------------------------------
-				OtherHoleRecognition1(LeftSealHole_FaceVector4, SealFace_otherHole1, SealFace_otherHole2, SealFace_otherHole3); //其它孔)
-				CreatOtherHoleFeature(SealFace_otherHole1, SealFace_otherHole2, SealFace_otherHole3, Feature_otherHole1, Feature_otherHole2, Feature_otherHole3);
-
-				Feature_DirectionRib.clear();
-				SealFace_DirectionRib.clear();
-
-				Feature_NoLimitRib.clear();
-				SealFace_NoLimitRib.clear();
-
-				SealFace_SideLimitRib.clear();
-				Feature_SideLimitRib.clear();
-
-				SealFace_HookFaceRib.clear();
-				Feature_HookFaceRib.clear();
-
-				//20230419新添加，该筋特征在创建特征时与下陷槽一起创建，与下陷槽一起识别，构建槽约束筋
-				SubsidenceGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace, ParallelPlaneFace, SealFace_SubsidenceGroove, SealFace_HookFaceRib);
-				CreateHookFaceRibFeature(SealFace_HookFaceRib, Feature_HookFaceRib, Feature_DirectionRib, _Approach_Normal);
-
-
-			}
-			else if (strEnum1 == "凸台")
-			{
-				/*uc1601("凸台", 1);*/
-				SealFace_NormalBoss.clear();
-				SealFace_NoSideBoss.clear();
-				SealFace_DoubleLayerBoss.clear();
-				Feature_NormalBoss.clear();
-				Feature_NoSideBoss.clear();
-				Feature_DoubleLayerBoss.clear();
-
-				BossRecognitionAndCreate(AllFaces, SealFace_NormalBoss, Feature_NormalBoss,
-					SealFace_NoSideBoss, Feature_NoSideBoss,
-					SealFace_DoubleLayerBoss, Feature_DoubleLayerBoss, _Approach_Normal, workPart);
+				// BossRecognitionAndCreate(AllFaces, SealFace_NormalBoss, Feature_NormalBoss,
+				// 	SealFace_NoSideBoss, Feature_NoSideBoss,
+				// 	SealFace_DoubleLayerBoss, Feature_DoubleLayerBoss, _Approach_Normal, workPart);
 				
 
 			}
 			else if (strEnum1 == "下陷")
 			{
-				/*uc1601("槽", 1);*/
-				//弧形槽
-				SealFace_CircularGroove0.clear();
-				Feature_CircularGroove0.clear();
-				CircularGrooveRecognition(AllFaces, Begin_Face, workPart, SealFace_CircularGroove0, SealFace_CircularGroove1, Begin_Face);
-				/*int IsOrdering = DifineDialogBox("是否进行种子面排序");
-				if (IsOrdering == 5)
-				{
-				OrderCircularGroove(SealFace_CircularGroove0, Begin_Face);
-				OrderCircularGroove(SealFace_CircularGroove1, Begin_Face);
-				}*/
+				// /*uc1601("槽", 1);*/
+				// //弧形槽
+				// SealFace_CircularGroove0.clear();
+				// Feature_CircularGroove0.clear();
+				// CircularGrooveRecognition(AllFaces, Begin_Face, workPart, SealFace_CircularGroove0, SealFace_CircularGroove1, Begin_Face);
+				// /*int IsOrdering = DifineDialogBox("是否进行种子面排序");
+				// if (IsOrdering == 5)
+				// {
+				// OrderCircularGroove(SealFace_CircularGroove0, Begin_Face);
+				// OrderCircularGroove(SealFace_CircularGroove1, Begin_Face);
+				// }*/
 
-				OrderCircularGroove(SealFace_CircularGroove0, Begin_Face);
-				OrderCircularGroove(SealFace_CircularGroove1, Begin_Face);
+				// OrderCircularGroove(SealFace_CircularGroove0, Begin_Face);
+				// OrderCircularGroove(SealFace_CircularGroove1, Begin_Face);
 
-				CreateCircularGrooveFeature(Begin_Face, SealFace_CircularGroove0, SealFace_CircularGroove1, Feature_CircularGroove0, Feature_CircularGroove1);
-				//曲面/下陷槽
-				SealFace_SubsidenceGroove.clear();
-				Feature_SubsidenceGroove.clear();
-				SubsidenceGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace, ParallelPlaneFace, SealFace_SubsidenceGroove, SealFace_HookFaceRib);
-				CreateSubsidenceGrooveFeature(SealFace_SubsidenceGroove, Feature_SubsidenceGroove, Begin_Face);
+				// CreateCircularGrooveFeature(Begin_Face, SealFace_CircularGroove0, SealFace_CircularGroove1, Feature_CircularGroove0, Feature_CircularGroove1);
+				// //曲面/下陷槽
+				// SealFace_SubsidenceGroove.clear();
+				// Feature_SubsidenceGroove.clear();
+				// SubsidenceGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace, ParallelPlaneFace, SealFace_SubsidenceGroove, SealFace_HookFaceRib);
+				// CreateSubsidenceGrooveFeature(SealFace_SubsidenceGroove, Feature_SubsidenceGroove, Begin_Face);
 
-				//平面浅槽
-				SealFace_PlanerBlindGroove.clear();
-				Feature_PlanerBlindGroove.clear();
-				PlanerBlindGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace,
-					ParallelPlaneFace, SealFace_PlanerBlindGroove);
-				/*int IsOrdering2 = DifineDialogBox("是否进行种子面排序");
-				if (IsOrdering2 == 5)
-				{
-				OrderingFace(SealFace_PlanerBlindGroove, _Approach_Normal);
-				}*/
+				// //平面浅槽
+				// SealFace_PlanerBlindGroove.clear();
+				// Feature_PlanerBlindGroove.clear();
+				// PlanerBlindGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace,
+				// 	ParallelPlaneFace, SealFace_PlanerBlindGroove);
+				// /*int IsOrdering2 = DifineDialogBox("是否进行种子面排序");
+				// if (IsOrdering2 == 5)
+				// {
+				// OrderingFace(SealFace_PlanerBlindGroove, _Approach_Normal);
+				// }*/
 
-				OrderingFace(SealFace_PlanerBlindGroove, _Approach_Normal);
-				CreatePlanerBlindGrooveFeature(SealFace_PlanerBlindGroove, Feature_PlanerBlindGroove);
-				//通槽
-				SealFace_PassGroove.clear();
-				Feature_PassGroove.clear();
-				PassGrooveRecognition(AllFaces, SealFace_PassGroove);
-				/*int IsOrdering3 = DifineDialogBox("是否通槽进行种子面排序");
-				if (IsOrdering3 == 5)
-				{
-				OrderingFace(SealFace_PassGroove, _Approach_Normal);
-				}*/
-				OrderingFace(SealFace_PassGroove, _Approach_Normal);
-				CreatePassGrooveFeature(SealFace_PassGroove, Feature_PassGroove);
+				// OrderingFace(SealFace_PlanerBlindGroove, _Approach_Normal);
+				// CreatePlanerBlindGrooveFeature(SealFace_PlanerBlindGroove, Feature_PlanerBlindGroove);
+				// //通槽
+				// SealFace_PassGroove.clear();
+				// Feature_PassGroove.clear();
+				// PassGrooveRecognition(AllFaces, SealFace_PassGroove);
+				// /*int IsOrdering3 = DifineDialogBox("是否通槽进行种子面排序");
+				// if (IsOrdering3 == 5)
+				// {
+				// OrderingFace(SealFace_PassGroove, _Approach_Normal);
+				// }*/
+				// OrderingFace(SealFace_PassGroove, _Approach_Normal);
+				// CreatePassGrooveFeature(SealFace_PassGroove, Feature_PassGroove);
 			}
 			else if (strEnum1 == "孔")
 			{
-				/*uc1601("孔", 1);*/
-				//这里需要加一个限制函数，防止重复识别
-				Feature_DirectionNormalHole.clear();//普通通孔
-				Feature_DirectionRightHole.clear();//倒斜角通孔
-				Feature_DirectionBlindHole.clear();//盲孔
+			//-----------------------------     31新项目   -----------------------------------
 
-
-
-				Feature_DirectionStepThroughHole.clear();
-				Feature_DirectionLongRoundThroughHole.clear();
+				Feature_DirectionStepThroughHole_31.clear();
+				Feature_DirectionLongRoundThroughHole_31.clear();
 				Feature_DirectionBlindHole_31.clear();
-				Feature_DirectionRoundBottomBlindHole.clear();
-				Feature_WallNormalHole.clear();
-				Feature_WallCircleCombineHole.clear();
-				Feature_RibCombineHole.clear();
-				/*Feature_RibotherHole.clear();*/
+				Feature_DirectionRoundBottomBlindHole_31.clear();
 
 
-				Feature_BossNormalHole.clear();
-				Feature_BossOneRightHole.clear();
-				Feature_BossOneCircleHole.clear();
-				Feature_BossDoubleRightHole.clear();
-				Feature_BossDoubleCircleHole.clear();
-				Feature_BossOneRightOneCircleHole.clear();
-				Feature_BossManyLayerHole.clear();
-				Feature_BossOutsideWideCombineHole.clear();
-				Feature_BossInsideWideCombineHole.clear();
-				Feature_BossMidCricleCombineHole.clear();
-				Feature_BossNormalBlindHole.clear();
-				Feature_BossRightBlindHole.clear();
-				SealFace_DirectionNormalHole.clear();//普通通孔
-				SealFace_DirectionRightHole.clear();//倒斜角通孔
-				SealFace_DirectionBlindHole.clear();//盲孔
 
 
-				SealFace_WallNormalHole.clear();
-				SealFace_WallCircleCombineHole.clear();
+			//^^^--------------------------     31新项目   -----------------------------------
 
 
-				SealFace_RibCombineHole.clear();
-				SealFace_BossNormalHole.clear();
-				SealFace_BossOneRightHole.clear();
-				SealFace_BossOneCircleHole.clear();
-				SealFace_BossDoubleRightHole.clear();
-				SealFace_BossDoubleCircleHole.clear();
-				SealFace_BossOneRightOneCircleHole.clear();
-				SealFace_BossManyLayerHole.clear();
-				SealFace_BossOutsideWideCombineHole.clear();
-				SealFace_BossInsideWideCombineHole.clear();
-				SealFace_BossMidCricleCombineHole.clear();
-				SealFace_BossNormalBlindHole.clear();
-				SealFace_BossRightBlindHole.clear();
 
-				SealFace_otherHole1.clear();
-				SealFace_otherHole2.clear();
-				SealFace_otherHole3.clear();
+				// /*uc1601("孔", 1);*/
+				// //这里需要加一个限制函数，防止重复识别
+				// Feature_DirectionNormalHole.clear();//普通通孔
+				// Feature_DirectionRightHole.clear();//倒斜角通孔
+				// Feature_DirectionBlindHole.clear();//盲孔
 
-				Feature_otherHole1.clear();
-				Feature_otherHole2.clear();
-				Feature_otherHole3.clear();
+				// Feature_WallNormalHole.clear();
+				// Feature_WallCircleCombineHole.clear();
+				// Feature_RibCombineHole.clear();
+				// /*Feature_RibotherHole.clear();*/
 
+				// Feature_BossNormalHole.clear();
+				// Feature_BossOneRightHole.clear();
+				// Feature_BossOneCircleHole.clear();
+				// Feature_BossDoubleRightHole.clear();
+				// Feature_BossDoubleCircleHole.clear();
+				// Feature_BossOneRightOneCircleHole.clear();
+				// Feature_BossManyLayerHole.clear();
+				// Feature_BossOutsideWideCombineHole.clear();
+				// Feature_BossInsideWideCombineHole.clear();
+				// Feature_BossMidCricleCombineHole.clear();
+				// Feature_BossNormalBlindHole.clear();
+				// Feature_BossRightBlindHole.clear();
+				// SealFace_DirectionNormalHole.clear();//普通通孔
+				// SealFace_DirectionRightHole.clear();//倒斜角通孔
+				// SealFace_DirectionBlindHole.clear();//盲孔
+
+
+				// SealFace_WallNormalHole.clear();
+				// SealFace_WallCircleCombineHole.clear();
+
+
+				// SealFace_RibCombineHole.clear();
+				// SealFace_BossNormalHole.clear();
+				// SealFace_BossOneRightHole.clear();
+				// SealFace_BossOneCircleHole.clear();
+				// SealFace_BossDoubleRightHole.clear();
+				// SealFace_BossDoubleCircleHole.clear();
+				// SealFace_BossOneRightOneCircleHole.clear();
+				// SealFace_BossManyLayerHole.clear();
+				// SealFace_BossOutsideWideCombineHole.clear();
+				// SealFace_BossInsideWideCombineHole.clear();
+				// SealFace_BossMidCricleCombineHole.clear();
+				// SealFace_BossNormalBlindHole.clear();
+				// SealFace_BossRightBlindHole.clear();
+
+				// SealFace_otherHole1.clear();
+				// SealFace_otherHole2.clear();
+				// SealFace_otherHole3.clear();
+
+				// Feature_otherHole1.clear();
+				// Feature_otherHole2.clear();
+				// Feature_otherHole3.clear();
 				std::vector<NXOpen::Face *>LeftSealHole_FaceVector1;
-				//新模型轴向孔种子面识别
-				std::vector<Face*> SealFace_DirectionStepThroughHole;
-				std::vector<Face*> SealFace_DirectionLongRoundThroughHole;
-				std::vector<Face*> SealFace_DirectionRoundBottomBlindHole;
-				std::vector<Face*> SealFace_DirectionBlindHole;
+
+
+				
+				//31新模型轴向孔种子面识别
+				std::vector<Face*> SealFace_DirectionStepThroughHole_31;
+				std::vector<Face*> SealFace_DirectionLongRoundThroughHole_31;
+				std::vector<Face*> SealFace_DirectionRoundBottomBlindHole_31;
+				std::vector<Face*> SealFace_DirectionBlindHole_31;
 				DirectionMillRecognition_31(
 					AllFaces,
 					_Approach_Normal,
 					LeftSealHole_FaceVector1,
-					SealFace_DirectionStepThroughHole,
-					SealFace_DirectionLongRoundThroughHole, SealFace_DirectionRoundBottomBlindHole,
-					SealFace_DirectionBlindHole
+					SealFace_DirectionStepThroughHole_31,
+					SealFace_DirectionLongRoundThroughHole_31, SealFace_DirectionRoundBottomBlindHole_31,
+					SealFace_DirectionBlindHole_31
 				);
 				CreateDirectionMillFeature_31(
 					_Approach_Normal,
-					SealFace_DirectionStepThroughHole,
-					SealFace_DirectionLongRoundThroughHole, SealFace_DirectionRoundBottomBlindHole,
-					SealFace_DirectionBlindHole,
-					Feature_DirectionStepThroughHole,
-					Feature_DirectionLongRoundThroughHole,
-					Feature_DirectionRoundBottomBlindHole, Feature_DirectionBlindHole_31
+					SealFace_DirectionStepThroughHole_31,
+					SealFace_DirectionLongRoundThroughHole_31, SealFace_DirectionRoundBottomBlindHole_31,
+					SealFace_DirectionBlindHole_31,
+					Feature_DirectionStepThroughHole_31,
+					Feature_DirectionLongRoundThroughHole_31,
+					Feature_DirectionRoundBottomBlindHole_31, Feature_DirectionBlindHole_31
 				);
 				std::vector<NXOpen::Face *>LeftSealHole_FaceVector2;
 
-				/*int IsOrdering = DifineDialogBox("是否孔的进行种子面排序");
-				if (IsOrdering == 5)
-				{
-				OrderBodyHole(LeftSealHole_FaceVector1, Begin_Face);
-				}*/
+				// /*int IsOrdering = DifineDialogBox("是否孔的进行种子面排序");
+				// if (IsOrdering == 5)
+				// {
+				// OrderBodyHole(LeftSealHole_FaceVector1, Begin_Face);
+				// }*/
 
-				OrderBodyHole(LeftSealHole_FaceVector1, Begin_Face);
+				// OrderBodyHole(LeftSealHole_FaceVector1, Begin_Face);
 
-				//识别壁面和筋面的孔
-				WallAndRibMillRecognition(LeftSealHole_FaceVector1, LeftSealHole_FaceVector2
-					, SealFace_WallNormalHole, SealFace_WallCircleCombineHole, SealFace_RibCombineHole);
-				//构建壁面和筋面的孔特征
-				CreateWallAndRibMillFeature(SealFace_WallNormalHole, SealFace_WallCircleCombineHole, SealFace_RibCombineHole,
-					Feature_WallNormalHole, Feature_WallCircleCombineHole, Feature_RibCombineHole);
-				std::vector<NXOpen::Face *>LeftSealHole_FaceVector3;
-				//识别凸台非复合的孔
-				BossHoleRecognition1(LeftSealHole_FaceVector2, LeftSealHole_FaceVector3,
-					SealFace_BossNormalHole,//凸台通孔
-					SealFace_BossOneRightHole,//凸台单侧斜角通孔
-					SealFace_BossOneCircleHole,//凸台单侧圆角通孔
-					SealFace_BossDoubleRightHole,//凸台双侧斜角通孔
-					SealFace_BossDoubleCircleHole,//凸台双侧圆角通孔
-					SealFace_BossOneRightOneCircleHole,//凸台单侧直角单侧圆角通孔
-					SealFace_BossNormalBlindHole,//凸台无倒角盲孔
-					SealFace_BossRightBlindHole);//凸台倒斜角盲孔
+				// //识别壁面和筋面的孔
+				// WallAndRibMillRecognition(LeftSealHole_FaceVector1, LeftSealHole_FaceVector2
+				// 	, SealFace_WallNormalHole, SealFace_WallCircleCombineHole, SealFace_RibCombineHole);
+				// //构建壁面和筋面的孔特征
+				// CreateWallAndRibMillFeature(SealFace_WallNormalHole, SealFace_WallCircleCombineHole, SealFace_RibCombineHole,
+				// 	Feature_WallNormalHole, Feature_WallCircleCombineHole, Feature_RibCombineHole);
+				// std::vector<NXOpen::Face *>LeftSealHole_FaceVector3;
+				// //识别凸台非复合的孔
+				// BossHoleRecognition1(LeftSealHole_FaceVector2, LeftSealHole_FaceVector3,
+				// 	SealFace_BossNormalHole,//凸台通孔
+				// 	SealFace_BossOneRightHole,//凸台单侧斜角通孔
+				// 	SealFace_BossOneCircleHole,//凸台单侧圆角通孔
+				// 	SealFace_BossDoubleRightHole,//凸台双侧斜角通孔
+				// 	SealFace_BossDoubleCircleHole,//凸台双侧圆角通孔
+				// 	SealFace_BossOneRightOneCircleHole,//凸台单侧直角单侧圆角通孔
+				// 	SealFace_BossNormalBlindHole,//凸台无倒角盲孔
+				// 	SealFace_BossRightBlindHole);//凸台倒斜角盲孔
 
-				std::vector<NXOpen::Face *>LeftSealHole_FaceVector4;
+				// std::vector<NXOpen::Face *>LeftSealHole_FaceVector4;
 
-				//凸台复合孔识别
-				BossCombineHoleRecognition(LeftSealHole_FaceVector3, LeftSealHole_FaceVector4,
-					SealFace_BossManyLayerHole,
-					SealFace_BossOutsideWideCombineHole,
-					SealFace_BossInsideWideCombineHole,
-					SealFace_BossMidCricleCombineHole);
-				//构建凸台孔特征
-				CreateBossHoleFeature(SealFace_BossNormalHole, SealFace_BossOneRightHole, SealFace_BossOneCircleHole,
-					SealFace_BossDoubleRightHole, SealFace_BossDoubleCircleHole, SealFace_BossOneRightOneCircleHole,
-					SealFace_BossNormalBlindHole, SealFace_BossRightBlindHole, SealFace_BossManyLayerHole,
-					SealFace_BossOutsideWideCombineHole, SealFace_BossInsideWideCombineHole, SealFace_BossMidCricleCombineHole,
-					Feature_BossNormalHole, Feature_BossOneRightHole, Feature_BossOneCircleHole,
-					Feature_BossDoubleRightHole, Feature_BossDoubleCircleHole, Feature_BossOneRightOneCircleHole,
-					Feature_BossManyLayerHole, Feature_BossOutsideWideCombineHole, Feature_BossInsideWideCombineHole,
-					Feature_BossMidCricleCombineHole, Feature_BossNormalBlindHole, Feature_BossRightBlindHole);
+				// //凸台复合孔识别
+				// BossCombineHoleRecognition(LeftSealHole_FaceVector3, LeftSealHole_FaceVector4,
+				// 	SealFace_BossManyLayerHole,
+				// 	SealFace_BossOutsideWideCombineHole,
+				// 	SealFace_BossInsideWideCombineHole,
+				// 	SealFace_BossMidCricleCombineHole);
+				// //构建凸台孔特征
+				// CreateBossHoleFeature(SealFace_BossNormalHole, SealFace_BossOneRightHole, SealFace_BossOneCircleHole,
+				// 	SealFace_BossDoubleRightHole, SealFace_BossDoubleCircleHole, SealFace_BossOneRightOneCircleHole,
+				// 	SealFace_BossNormalBlindHole, SealFace_BossRightBlindHole, SealFace_BossManyLayerHole,
+				// 	SealFace_BossOutsideWideCombineHole, SealFace_BossInsideWideCombineHole, SealFace_BossMidCricleCombineHole,
+				// 	Feature_BossNormalHole, Feature_BossOneRightHole, Feature_BossOneCircleHole,
+				// 	Feature_BossDoubleRightHole, Feature_BossDoubleCircleHole, Feature_BossOneRightOneCircleHole,
+				// 	Feature_BossManyLayerHole, Feature_BossOutsideWideCombineHole, Feature_BossInsideWideCombineHole,
+				// 	Feature_BossMidCricleCombineHole, Feature_BossNormalBlindHole, Feature_BossRightBlindHole);
 
-				//----------------//其它孔识别----------------------------------------------------------------------------------------------------------------
-				OtherHoleRecognition1(LeftSealHole_FaceVector4, SealFace_otherHole1, SealFace_otherHole2, SealFace_otherHole3); //其它孔)
-				CreatOtherHoleFeature(SealFace_otherHole1, SealFace_otherHole2, SealFace_otherHole3, Feature_otherHole1, Feature_otherHole2, Feature_otherHole3);
+				// //----------------//其它孔识别----------------------------------------------------------------------------------------------------------------
+				// OtherHoleRecognition1(LeftSealHole_FaceVector4, SealFace_otherHole1, SealFace_otherHole2, SealFace_otherHole3); //其它孔)
+				// CreatOtherHoleFeature(SealFace_otherHole1, SealFace_otherHole2, SealFace_otherHole3, Feature_otherHole1, Feature_otherHole2, Feature_otherHole3);
 
 
 			}
-			else if (strEnum1 == "筋类特征")
-			{
-				/*uc1601("筋", 1);*/
-				Feature_DirectionRib.clear();
-				SealFace_DirectionRib.clear();
+			// else if (strEnum1 == "筋类特征")
+			// {
+			// 	/*uc1601("筋", 1);*/
+			// 	Feature_DirectionRib.clear();
+			// 	SealFace_DirectionRib.clear();
 
-				Feature_NoLimitRib.clear();
-				SealFace_NoLimitRib.clear();
+			// 	Feature_NoLimitRib.clear();
+			// 	SealFace_NoLimitRib.clear();
 
-				SealFace_SideLimitRib.clear();
-				Feature_SideLimitRib.clear();
+			// 	SealFace_SideLimitRib.clear();
+			// 	Feature_SideLimitRib.clear();
 
-				SealFace_HookFaceRib.clear();
-				Feature_HookFaceRib.clear();
+			// 	SealFace_HookFaceRib.clear();
+			// 	Feature_HookFaceRib.clear();
 
-				//20230419新添加，该筋特征在创建特征时与下陷槽一起创建，与下陷槽一起识别，构建槽约束筋
-				SubsidenceGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace, ParallelPlaneFace, SealFace_SubsidenceGroove, SealFace_HookFaceRib);
-				CreateHookFaceRibFeature(SealFace_HookFaceRib, Feature_HookFaceRib, Feature_DirectionRib, _Approach_Normal);
+			// 	//20230419新添加，该筋特征在创建特征时与下陷槽一起创建，与下陷槽一起识别，构建槽约束筋
+			// 	SubsidenceGrooveRecognition(AllFaces, BottomPlaneFace, TopPlaneFace, ParallelPlaneFace, SealFace_SubsidenceGroove, SealFace_HookFaceRib);
+			// 	CreateHookFaceRibFeature(SealFace_HookFaceRib, Feature_HookFaceRib, Feature_DirectionRib, _Approach_Normal);
 
-				//无约束筋
-				/*NoLimitRibRecogntion(AllFaces,SealFace_NoLimitRib);
-				uc1601("开始识别无约束筋",1);
+			// 	//无约束筋
+			// 	/*NoLimitRibRecogntion(AllFaces,SealFace_NoLimitRib);
+			// 	uc1601("开始识别无约束筋",1);
 
-				CreateNoLimitRibFeature(SealFace_NoLimitRib,Feature_NoLimitRib);
-				if (Feature_NoLimitRib.size()>0)
-				{
-				uc1601("识别到了无约束筋",1);
-				}*/
+			// 	CreateNoLimitRibFeature(SealFace_NoLimitRib,Feature_NoLimitRib);
+			// 	if (Feature_NoLimitRib.size()>0)
+			// 	{
+			// 	uc1601("识别到了无约束筋",1);
+			// 	}*/
 
 
-				////侧面约束筋
-				//SideLimitRibRecogition(AllFaces,SealFace_SideLimitRib);
-				//CreateSideLimitRibFeature(SealFace_SideLimitRib,Feature_SideLimitRib);
-				//if (Feature_SideLimitRib.size()>0)
-				//{
-				//	uc1601("识别到了侧面约束筋",1);
-				//}
+			// 	////侧面约束筋
+			// 	//SideLimitRibRecogition(AllFaces,SealFace_SideLimitRib);
+			// 	//CreateSideLimitRibFeature(SealFace_SideLimitRib,Feature_SideLimitRib);
+			// 	//if (Feature_SideLimitRib.size()>0)
+			// 	//{
+			// 	//	uc1601("识别到了侧面约束筋",1);
+			// 	//}
 
-				////主轴回转筋
-				//uc1601("开始识别主轴回转筋",1);
-				DirectionRibRecognition(AllFaces, SealFace_DirectionRib);
-				//uc1601("开始创建主轴回转筋",1);
-				CreateDirectionRibFeature(SealFace_DirectionRib, Feature_DirectionRib);
-				/*if (Feature_DirectionRib.size()>0)
-				{
-				uc1601("识别到了回转轴筋",1);
-				}
-				else
-				{
-				uc1601("没有识别到回转轴筋",1);
+			// 	////主轴回转筋
+			// 	//uc1601("开始识别主轴回转筋",1);
+			// 	DirectionRibRecognition(AllFaces, SealFace_DirectionRib);
+			// 	//uc1601("开始创建主轴回转筋",1);
+			// 	CreateDirectionRibFeature(SealFace_DirectionRib, Feature_DirectionRib);
+			// 	/*if (Feature_DirectionRib.size()>0)
+			// 	{
+			// 	uc1601("识别到了回转轴筋",1);
+			// 	}
+			// 	else
+			// 	{
+			// 	uc1601("没有识别到回转轴筋",1);
 
-				}*/
+			// 	}*/
 
-				////曲面筋
+			// 	////曲面筋
 
-				/*uc1601("开始识别无约束筋",1);
-				BossLimitRibRecogition(AllFaces,SealFace_HookFaceRib);
-				uc1601("开始创建无约束筋特征",1);
-				CreateHookFaceRibFeature(SealFace_HookFaceRib,Feature_HookFaceRib,_Approach_Normal);
-				if (Feature_HookFaceRib.size()>0)
-				{
-				uc1601("识别到了曲面筋",1);
-				}
-				else
-				{
-				uc1601("没有识别到曲面筋",1);
+			// 	/*uc1601("开始识别无约束筋",1);
+			// 	BossLimitRibRecogition(AllFaces,SealFace_HookFaceRib);
+			// 	uc1601("开始创建无约束筋特征",1);
+			// 	CreateHookFaceRibFeature(SealFace_HookFaceRib,Feature_HookFaceRib,_Approach_Normal);
+			// 	if (Feature_HookFaceRib.size()>0)
+			// 	{
+			// 	uc1601("识别到了曲面筋",1);
+			// 	}
+			// 	else
+			// 	{
+			// 	uc1601("没有识别到曲面筋",1);
 
-				}*/
-			}
-			else if (strEnum1 == "轮廓类特征")
-			{
-				/*uc1601("轮廓", 1);*/
-				SeelFaces_OutlineVector.clear();
-				Feature_OutlineVector.clear();
-				OutlineRrecognition(AllFaces, Begin_Face, BottomPlaneFace, TopPlaneFace, SeelFaces_OutlineVector, SeelFaces_OutlineVector1);
-				CreateOutlineFeature(Begin_Face, SeelFaces_OutlineVector, SeelFaces_OutlineVector1, Feature_OutlineVector, Feature_OutlineVector1);
-			}
+			// 	}*/
+			// }
+			// else if (strEnum1 == "轮廓类特征")
+			// {
+			// 	// /*uc1601("轮廓", 1);*/
+			// 	// SeelFaces_OutlineVector.clear();
+			// 	// Feature_OutlineVector.clear();
+			// 	// OutlineRrecognition(AllFaces, Begin_Face, BottomPlaneFace, TopPlaneFace, SeelFaces_OutlineVector, SeelFaces_OutlineVector1);
+			// 	// CreateOutlineFeature(Begin_Face, SeelFaces_OutlineVector, SeelFaces_OutlineVector1, Feature_OutlineVector, Feature_OutlineVector1);
+			// }
 
 			//输出识别结果到树列表
 			FeatureSpyResultDisplay();
@@ -939,22 +960,22 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 
 			}
 
-			else if (strEnum1 == "筋类特征")
-			{
-				//开始自动输出XML
-				NXString namefile = SelectionPathNXString + "\\" + PartNameNXString + "rib.xml";
-				_xml->CreateXml_for_CAM(pDocument);
-				_xml->SaveXML(pDocument, namefile);
+			// else if (strEnum1 == "筋类特征")
+			// {
+			// 	//开始自动输出XML
+			// 	NXString namefile = SelectionPathNXString + "\\" + PartNameNXString + "rib.xml";
+			// 	_xml->CreateXml_for_CAM(pDocument);
+			// 	_xml->SaveXML(pDocument, namefile);
 
-			}
+			// }
 
-			else if (strEnum1 == "轮廓类特征")
-			{
-				//开始自动输出XML
-				NXString namefile = SelectionPathNXString + "\\" + PartNameNXString + "rough.xml";
-				_xml->CreateXml_for_CAM(pDocument);
-				_xml->SaveXML(pDocument, namefile);
-			}
+			// else if (strEnum1 == "轮廓类特征")
+			// {
+			// 	//开始自动输出XML
+			// 	NXString namefile = SelectionPathNXString + "\\" + PartNameNXString + "rough.xml";
+			// 	_xml->CreateXml_for_CAM(pDocument);
+			// 	_xml->SaveXML(pDocument, namefile);
+			// }
 
 			//开始自动输出XML
 			/*NXString namefile = SelectionPathNXString + "\\" + PartNameNXString + ".xml";
@@ -1175,8 +1196,10 @@ PropertyList* FeatureSpy260722::GetBlockProperties(const char *blockID)
 
 
 
-//自定义函数
 
+
+
+//自定义函数
 
 
 int FeatureSpy260722::GetDefaultColor()
@@ -1268,7 +1291,7 @@ void FeatureSpy260722::FeatureSpyResultDisplay()
 	Feature_BossManyLayerHole.size() > 0 || Feature_BossOutsideWideCombineHole.size() > 0 ||
 	Feature_BossInsideWideCombineHole.size() > 0 || Feature_BossMidCricleCombineHole.size() > 0 ||
 	Feature_BossNormalBlindHole.size() > 0 || Feature_BossRightBlindHole.size() > 0)*/
-	if (Feature_DirectionNormalHole.size() > 0 || Feature_DirectionRightHole.size() > 0 || Feature_DirectionBlindHole.size() > 0 || Feature_DirectionStepThroughHole.size() > 0 || Feature_DirectionLongRoundThroughHole.size() > 0 || Feature_DirectionBlindHole_31.size() > 0 || Feature_WallNormalHole.size() > 0 ||
+	if (Feature_DirectionNormalHole.size() > 0 || Feature_DirectionRightHole.size() > 0 || Feature_DirectionBlindHole.size() > 0 || Feature_DirectionStepThroughHole_31.size() > 0 || Feature_DirectionLongRoundThroughHole_31.size() > 0 || Feature_DirectionBlindHole_31.size() > 0 || Feature_DirectionRoundBottomBlindHole_31.size() > 0 || Feature_WallNormalHole.size() > 0 ||
 		Feature_WallCircleCombineHole.size() > 0 || Feature_RibCombineHole.size() > 0 ||
 		Feature_BossNormalHole.size() > 0 || Feature_BossOneRightHole.size() > 0 ||
 		Feature_BossOneCircleHole.size() > 0 || Feature_BossDoubleRightHole.size() > 0 ||
@@ -4482,18 +4505,22 @@ std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindH
 				HoleClassflyList.push_back(other3HoleNXString);
 			}
 
+
+
+			//-----------------------------     31新项目   -----------------------------------
+
 			NXString DirectionStepThroughHole_31NXString = "+ 轴向阶梯通孔类";
-			if (Feature_DirectionStepThroughHole.size()>0)
+			if (Feature_DirectionStepThroughHole_31.size()>0)
 			{
 				HoleClassflyList.push_back(DirectionStepThroughHole_31NXString);
 			}
 			NXString DirectionLongRoundThroughHole_31NXString = "+ 轴向长圆通孔类";
-			if (Feature_DirectionLongRoundThroughHole.size()>0)
+			if (Feature_DirectionLongRoundThroughHole_31.size()>0)
 			{
 				HoleClassflyList.push_back(DirectionLongRoundThroughHole_31NXString);
 			}
 			NXString DirectionRoundBottomBlindHole_31NXString = "+ 轴向倒圆角盲孔类";
-			if (Feature_DirectionRoundBottomBlindHole.size()>0)
+			if (Feature_DirectionRoundBottomBlindHole_31.size()>0)
 			{
 				HoleClassflyList.push_back(DirectionRoundBottomBlindHole_31NXString);
 			}
@@ -4502,6 +4529,9 @@ std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindH
 			{
 				HoleClassflyList.push_back(DirectionBlindHole_31NXString);
 			}
+
+
+
 			NXString DirectionNormalHoleNXString = "+ 轴向普通孔类";
 			if (Feature_DirectionNormalHole.size()>0)
 			{
@@ -5390,7 +5420,7 @@ std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindH
 		std::vector<NXString>::iterator iter = listStrings.begin();
 		iter += iRowIndex;
 		*iter = "- 轴向阶梯通孔类";
-		for (std::vector<DirectionStepThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionStepThroughHole.size(); ii++)
+		for (std::vector<DirectionStepThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionStepThroughHole_31.size(); ii++)
 		{
 			int index = ii + 1;
 			char* StringIndex = new char;
@@ -5437,7 +5467,7 @@ std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindH
 		std::vector<NXString>::iterator iter = listStrings.begin();
 		iter += iRowIndex;
 		*iter = "- 轴向长圆通孔类";
-		for (std::vector<DirectionLongRoundThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionLongRoundThroughHole.size(); ii++)
+		for (std::vector<DirectionLongRoundThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionLongRoundThroughHole_31.size(); ii++)
 		{
 			int index = ii + 1;
 			char* StringIndex = new char;
@@ -5531,7 +5561,7 @@ std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindH
 			std::vector<NXString>::iterator iter = listStrings.begin();
 			iter += iRowIndex;
 			*iter = "- 轴向倒圆角盲孔类";
-			for (std::vector<DirectionRoundBottomBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionRoundBottomBlindHole.size(); ii++)
+			for (std::vector<DirectionRoundBottomBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionRoundBottomBlindHole_31.size(); ii++)
 			{
 				int index = ii + 1; char* StringIndex = new char; sprintf(StringIndex, "%d", index); NXString NXStringIndex = StringIndex; delete StringIndex;
 				NXString HoleSpyResultDisplayString = "  + 轴向倒圆角盲孔." + NXStringIndex;
@@ -6857,7 +6887,7 @@ std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindH
 			iter += iRowIndex;
 			*iter = "  - 轴向阶梯通孔." + HoleNumberString;
 
-			DirectionStepThroughHole_31* EachFeature = Feature_DirectionStepThroughHole[HoleNumber - 1];
+			DirectionStepThroughHole_31* EachFeature = Feature_DirectionStepThroughHole_31[HoleNumber - 1];
 			char* s_TopFaceVector = new char; sprintf(s_TopFaceVector, "%d", (int)EachFeature->TopFaceVector.size());
 			NXString ns_TopFaceVector = s_TopFaceVector; delete s_TopFaceVector;
 			NXString str_TopFaceVector = "    TopFaceVector：" + ns_TopFaceVector + "个";
@@ -6929,7 +6959,7 @@ std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindH
 			iter += iRowIndex;
 			*iter = "  - 轴向长圆通孔." + HoleNumberString;
 
-			DirectionLongRoundThroughHole_31* EachFeature = Feature_DirectionLongRoundThroughHole[HoleNumber - 1];
+			DirectionLongRoundThroughHole_31* EachFeature = Feature_DirectionLongRoundThroughHole_31[HoleNumber - 1];
 			char* s_TopFaceVector = new char; sprintf(s_TopFaceVector, "%d", (int)EachFeature->TopFaceVector.size());
 			NXString ns_TopFaceVector = s_TopFaceVector; delete s_TopFaceVector;
 			NXString str_TopFaceVector = "    TopFaceVector：" + ns_TopFaceVector + "个";
@@ -7051,7 +7081,7 @@ std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindH
 			iter += iRowIndex;
 			*iter = "  - 轴向倒圆角盲孔." + HoleNumberString;
 
-			DirectionRoundBottomBlindHole_31* EachFeature = Feature_DirectionRoundBottomBlindHole[HoleNumber - 1];
+			DirectionRoundBottomBlindHole_31* EachFeature = Feature_DirectionRoundBottomBlindHole_31[HoleNumber - 1];
 			char* s1 = new char; sprintf(s1, "%d", (int)EachFeature->TopFaceVector.size()); NXString ns1 = s1; delete s1; AddStringList.push_back("    顶面：" + ns1 + "个");
 			char* s2 = new char; sprintf(s2, "%d", (int)EachFeature->InWallVector.size()); NXString ns2 = s2; delete s2; AddStringList.push_back("    孔壁：" + ns2 + "个");
 			char* s3 = new char; sprintf(s3, "%d", (int)EachFeature->CircleVector.size()); NXString ns3 = s3; delete s3; AddStringList.push_back("    圆角面：" + ns3 + "个");
@@ -9235,9 +9265,9 @@ void FeatureSpy260722::SetAllFeatureColor(int i) // 取消高亮的功能
 
 	
 	//--------------------------------------------轴向阶梯通孔_31颜色---------------------------------------------------------
-	for (std::vector<DirectionStepThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionStepThroughHole.size(); ii++)
+	for (std::vector<DirectionStepThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionStepThroughHole_31.size(); ii++)
 	{
-		DirectionStepThroughHole_31* EachFeature = Feature_DirectionStepThroughHole[ii];
+		DirectionStepThroughHole_31* EachFeature = Feature_DirectionStepThroughHole_31[ii];
 
 		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
 		{
@@ -9271,9 +9301,9 @@ void FeatureSpy260722::SetAllFeatureColor(int i) // 取消高亮的功能
 	}
 
 	//--------------------------------------------轴向长圆通孔_31颜色---------------------------------------------------------
-	for (std::vector<DirectionLongRoundThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionLongRoundThroughHole.size(); ii++)
+	for (std::vector<DirectionLongRoundThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionLongRoundThroughHole_31.size(); ii++)
 	{
-		DirectionLongRoundThroughHole_31* EachFeature = Feature_DirectionLongRoundThroughHole[ii];
+		DirectionLongRoundThroughHole_31* EachFeature = Feature_DirectionLongRoundThroughHole_31[ii];
 
 		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
 		{
@@ -9325,9 +9355,9 @@ void FeatureSpy260722::SetAllFeatureColor(int i) // 取消高亮的功能
 	}
 
 	//--------------------------------------------轴向倒圆角盲孔_31颜色---------------------------------------------------------
-	for (std::vector<DirectionRoundBottomBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionRoundBottomBlindHole.size(); ii++)
+	for (std::vector<DirectionRoundBottomBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionRoundBottomBlindHole_31.size(); ii++)
 	{
-		DirectionRoundBottomBlindHole_31* EachFeature = Feature_DirectionRoundBottomBlindHole[ii];
+		DirectionRoundBottomBlindHole_31* EachFeature = Feature_DirectionRoundBottomBlindHole_31[ii];
 
 		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
 		{
@@ -12271,9 +12301,9 @@ void FeatureSpy260722::SetDirectionBlindHoleColor(int Color)
 void FeatureSpy260722::SetDirectionStepThroughHole_31Color(int Color)  // 高亮显示功能
 {
 	//--------------------------------------------31轴向阶梯通孔着色---------------------------------------------------------
-	for (std::vector<DirectionStepThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionStepThroughHole.size(); ii++)
+	for (std::vector<DirectionStepThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionStepThroughHole_31.size(); ii++)
 	{
-		DirectionStepThroughHole_31* EachFeature = Feature_DirectionStepThroughHole[ii];
+		DirectionStepThroughHole_31* EachFeature = Feature_DirectionStepThroughHole_31[ii];
 
 		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
 			UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), Color);
@@ -12291,9 +12321,9 @@ void FeatureSpy260722::SetDirectionStepThroughHole_31Color(int Color)  // 高亮显
 void FeatureSpy260722::SetDirectionLongRoundThroughHole_31Color(int Color)
 {
 	//--------------------------------------------31轴向长圆通孔着色---------------------------------------------------------
-	for (std::vector<DirectionLongRoundThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionLongRoundThroughHole.size(); ii++)
+	for (std::vector<DirectionLongRoundThroughHole_31*>::size_type ii = 0; ii != Feature_DirectionLongRoundThroughHole_31.size(); ii++)
 	{
-		DirectionLongRoundThroughHole_31* EachFeature = Feature_DirectionLongRoundThroughHole[ii];
+		DirectionLongRoundThroughHole_31* EachFeature = Feature_DirectionLongRoundThroughHole_31[ii];
 
 		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
 			UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), Color);
@@ -12309,9 +12339,9 @@ void FeatureSpy260722::SetDirectionLongRoundThroughHole_31Color(int Color)
 void FeatureSpy260722::SetDirectionRoundBottomBlindHole_31Color(int Color)
 {
 	//--------------------------------------------31轴向倒圆角盲孔着色---------------------------------------------------------
-	for (std::vector<DirectionRoundBottomBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionRoundBottomBlindHole.size(); ii++)
+	for (std::vector<DirectionRoundBottomBlindHole_31*>::size_type ii = 0; ii != Feature_DirectionRoundBottomBlindHole_31.size(); ii++)
 	{
-		DirectionRoundBottomBlindHole_31* EachFeature = Feature_DirectionRoundBottomBlindHole[ii];
+		DirectionRoundBottomBlindHole_31* EachFeature = Feature_DirectionRoundBottomBlindHole_31[ii];
 
 		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
 			UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), Color);

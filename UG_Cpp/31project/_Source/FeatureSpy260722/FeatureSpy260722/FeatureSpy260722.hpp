@@ -225,10 +225,10 @@ public:
 	std::vector<DirectionRightHole*>Feature_DirectionRightHole;//倒斜角通孔
 	std::vector<DirectionBlindHole*>Feature_DirectionBlindHole;//盲孔
 
-	std::vector<DirectionStepThroughHole_31*>Feature_DirectionStepThroughHole;
-	std::vector<DirectionLongRoundThroughHole_31*>Feature_DirectionLongRoundThroughHole;
+	std::vector<DirectionStepThroughHole_31*>Feature_DirectionStepThroughHole_31;
+	std::vector<DirectionLongRoundThroughHole_31*>Feature_DirectionLongRoundThroughHole_31;
 	std::vector<DirectionBlindHole_31*>Feature_DirectionBlindHole_31;
-	std::vector<DirectionRoundBottomBlindHole_31*>Feature_DirectionRoundBottomBlindHole;
+	std::vector<DirectionRoundBottomBlindHole_31*>Feature_DirectionRoundBottomBlindHole_31;
 	//筋和壁面孔种子面和特征
 	std::vector<NXOpen::Face*>SealFace_WallNormalHole;//壁面通孔
 	std::vector<NXOpen::Face*>SealFace_WallCircleCombineHole;//壁面倒斜角复合通孔
