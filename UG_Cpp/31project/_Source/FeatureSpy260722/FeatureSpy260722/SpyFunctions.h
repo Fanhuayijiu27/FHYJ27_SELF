@@ -59,18 +59,17 @@ DllExport void CreateDirectionMillFeature(Face* BottomPlaneFace,Face* TopPlaneFa
 										  std::vector<DirectionRightHole*>&Feature_DirectionRightHole,//倒斜角通孔
 										  std::vector<DirectionBlindHole*>&Feature_DirectionBlindHole);//盲孔
 
-//31新模型轴向孔种子面识别
+//--------------------------------------------31新模型轴向孔种子面识别--------------------------------------------
 DllExport void DirectionMillRecognition_31(
     const std::vector<NXOpen::Face*>& AllFaces,
     NXOpen::Vector3d _Approach_Normal,
-    std::vector<NXOpen::Face*>& LeftSealHole_FaceVector,
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
     std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole_31,
     std::vector<NXOpen::Face*>& SealFace_DirectionLongRoundThroughHole_31,
     std::vector<NXOpen::Face*>& SealFace_DirectionRoundBottomBlindHole_31,
     std::vector<NXOpen::Face*>& SealFace_DirectionBlindHole_31
 );
-
-//31新模型轴向孔特征创建
+//--------------------------------------------31新模型轴向孔特征创建--------------------------------------------
 DllExport void CreateDirectionMillFeature_31(
     NXOpen::Vector3d _Approach_Normal,
     const std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole_31,
@@ -82,8 +81,25 @@ DllExport void CreateDirectionMillFeature_31(
     std::vector<DirectionRoundBottomBlindHole_31*>& Feature_DirectionRoundBottomBlindHole_31,
     std::vector<DirectionBlindHole_31*>& Feature_DirectionBlindHole_31
 );
+//--------------------------------------------31新模型识别壁面螺纹销孔--------------------------------------------
+DllExport void WallMillRecognition_31(
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
+    std::vector<NXOpen::Face*>& LeftSealHole_FaceVector,
+    std::vector<NXOpen::Face*>& SealFace_WallOneRightOneCircleThreadedPinHole_31,
+    std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31
+);
 
-//识别壁面和筋面的孔
+//--------------------------------------------31新模型创建壁面螺纹销孔特征--------------------------------------------
+DllExport void CreateWallMillFeature_31(
+    const std::vector<NXOpen::Face*>& SealFace_WallOneRightOneCircleThreadedPinHole_31,
+    const std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31,
+    std::vector<WallOneRightOneCircleThreadedPinHole_31*>& Feature_WallOneRightOneCircleThreadedPinHole_31,
+    std::vector<WallNormalThreadedPinHole_31*>& Feature_WallNormalThreadedPinHole_31
+);
+
+
+
+
 DllExport void WallAndRibMillRecognition(std::vector<Face*>AllFaces,std::vector<Face*>&LeftSealHole_FaceVector
 										 ,std::vector<Face*>&SealFace_WallNormalHole,std::vector<Face*>&SealFace_WallCircleCombineHole
 										 , std::vector<Face*>&SealFace_RibCombineHole);

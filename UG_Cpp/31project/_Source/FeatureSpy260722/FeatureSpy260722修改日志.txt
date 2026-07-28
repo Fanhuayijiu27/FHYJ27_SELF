@@ -161,3 +161,52 @@ FeatureSpy260722 修改日志
   4. FeatureSpy260722.cpp —— 调用方局部变量 SealFace_DirectionBlindHole → _31
   5. FeatureSpy260722.cpp L1285-1293 —— 补充 Feature_DirectionRoundBottomBlindHole_31 显示条件
   BUILD_SUCCESS，0错误。
+
+[2026-07-28 10:57] 壁面螺纹销孔 Step1：核心识别与创建
+  涉及文件：FeaturePublicClass.h / SpyFunctions.h / SpyFunctions.cpp / FeatureSpy260722.hpp / FeatureSpy260722.cpp
+  修改内容：
+  1. FeaturePublicClass.h：新增 WallOneRightOneCircleThreadedPinHole_31（7成员）和 WallNormalThreadedPinHole_31（5成员）结构体
+  2. SpyFunctions.h：DirectionMillRecognition_31 签名改为输出 NonDirectionCylinderFaceVector_31；
+     CreateDirectionMillFeature_31 签名去掉壁面参数；
+     新增 WallMillRecognition_31 和 CreateWallMillFeature_31 声明
+  3. SpyFunctions.cpp：DirectionMillRecognition_31 内 LeftSealHole→NonDirectionCylinder；
+     新增 WallMillRecognition_31 函数（Step5 单侧倒角圆角 + Step6 普通壁面 + 剩余面传递，约310行）；
+     新增 CreateWallMillFeature_31 函数（两类壁面孔创建，约200行）
+  4. FeatureSpy260722.hpp：新增两个 Feature 成员变量
+  5. FeatureSpy260722.cpp：新增 NonDirectionCylinderFaceVector_31 声明 + 4个函数调用分离（轴向/壁面 识别/创建）
+  BUILD_SUCCESS，0错误
+
+[2026-07-28 13:48] 壁面螺纹销孔：独立函数拆分（重构）
+  原因：Step1 中壁面孔识别/创建逻辑错误放在轴向孔函数内部，需拆分为独立函数
+  涉及文件：SpyFunctions.h / SpyFunctions.cpp / FeatureSpy260722.cpp
+  修改内容：
+  1. SpyFunctions.h：DirectionMillRecognition_31 去掉 LeftSealHole_FaceVector 和2个壁面SealFace参数，新增 NonDirectionCylinderFaceVector_31；
+     CreateDirectionMillFeature_31 去掉4个壁面参数；
+     新增 WallMillRecognition_31 / CreateWallMillFeature_31 声明
+  2. SpyFunctions.cpp：新增两个独立函数（壁面识别310行 + 壁面创建200行）；
+     DirectionMillRecognition_31 和 CreateDirectionMillFeature_31 签名同步修改
+  3. FeatureSpy260722.cpp：调用流程重构为4步（轴向识别→壁面识别→轴向创建→壁面创建）
+  数据流：DirectionMillRecognition_31 → NonDirectionCylinderFaceVector_31 → WallMillRecognition_31 → LeftSealHole
+  BUILD_SUCCESS，0错误
+
+[2026-07-28 14:47] 壁面螺纹销孔 Step2：Block UI 特征列表接入（9项修改）
+  涉及文件：FeatureSpy260722.hpp / FeatureSpy260722.cpp
+  修改内容：
+  1. .hpp：新增 SetWallOneRightOneCircleThreadedPinHole_31Color / SetWallNormalThreadedPinHole_31Color 着色声明
+  2. .clear()：新增两类壁面孔 Feature 向量的 clear() 调用，防止重复识别累积
+  3. 字符串定义：新增分类字符串（壁面倒角螺纹销孔类/壁面普通螺纹销孔类）和实例 dot 字符串
+  4. HoleClassflyList：新增两类壁面孔的分类列表加入逻辑（仅 size>0 时 push）
+  5. 分类展开/收起：新增两个 else-if 块，复刻四类轴向孔模式，展开时设颜色80
+  6. 实例展开/收起：面明细用中文标签（顶面/上圆柱面/中间平面/倒斜角面/底圆柱面/倒圆角面/底面）；
+     颜色方案：186/103/78/36/30/55/108；收起时用中文冒号判断属性行
+  7. 分类着色函数：新增两个函数遍历全部面向量设色
+  8. SetAllFeatureColor 扩展：增加两类壁面孔全部面向量
+  9. FeatureSpyResultDisplay 条件扩展：加入两类壁面孔 size()>0 判断
+  BUILD_SUCCESS，0错误，退出码0
+
+[2026-07-28 14:54] 紧急修复：壁面孔调用代码丢失
+  原因：git checkout 恢复文件时将 FeatureSpy260722.cpp 中 NonDirectionCylinderFaceVector_31 声明、
+        WallMillRecognition_31 调用、CreateWallMillFeature_31 调用全部丢失，
+        导致壁面孔识别从未执行，列表中只显示四类轴向孔
+  修复：恢复 NonDirectionCylinderFaceVector_31 声明、WallMillRecognition_31 调用、CreateWallMillFeature_31 调用
+  BUILD_SUCCESS，0错误，退出码0

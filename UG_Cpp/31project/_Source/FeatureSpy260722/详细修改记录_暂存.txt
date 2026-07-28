@@ -1,0 +1,132 @@
+================================================================================
+  壁面螺纹销孔识别与UI接入 — 完整修改记录
+  日期：2026-07-28
+  结果：BUILD_SUCCESS，0 错误
+================================================================================
+
+本记录包含以下两个步骤的全部修改：
+
+  第一步：壁面螺纹销孔识别与创建的独立函数拆分
+  第二步：壁面螺纹销孔完整接入 Block UI 特征列表
+
+================================================================================
+  第一步：核心识别与创建独立函数拆分
+================================================================================
+
+修改目的：
+  将壁面螺纹销孔（WallOneRightOneCircleThreadedPinHole_31 和
+  WallNormalThreadedPinHole_31）的识别与创建逻辑从轴向孔函数中分离，
+  变为两个独立函数。
+
+识别优先级（修改后）：
+  1. DirectionStepThroughHole_31              轴向阶梯通孔
+  2. DirectionLongRoundThroughHole_31         轴向长圆通孔
+  3. DirectionRoundBottomBlindHole_31         轴向圆底盲孔
+  4. DirectionBlindHole_31                    轴向普通盲孔（兜底）
+     ---- 以上由 DirectionMillRecognition_31 处理 ----
+  5. WallOneRightOneCircleThreadedPinHole_31  壁面倒角螺纹销孔
+  6. WallNormalThreadedPinHole_31             壁面普通螺纹销孔
+     ---- 以上由 WallMillRecognition_31 处理 ----
+  剩余 → LeftSealHole_FaceVector
+
+修改文件：
+
+  [SpyFunctions.h]
+  - DirectionMillRecognition_31 签名简化（移除 LeftSealHole_FaceVector 和2个壁面 SealFace 参数，
+    新增 NonDirectionCylinderFaceVector_31 输出参数）
+  - CreateDirectionMillFeature_31 签名简化（移除4个壁面参数）
+  - 新增 WallMillRecognition_31 声明
+  - 新增 CreateWallMillFeature_31 声明
+
+  [SpyFunctions.cpp]
+  - DirectionMillRecognition_31 函数体内3处变量名修改（LeftSealHole→NonDirectionCylinder）
+  - 新增 WallMillRecognition_31 函数（约310行，含Step5+Step6+剩余面传递）
+  - 新增 CreateWallMillFeature_31 函数（约200行，两类壁面孔创建）
+  - CreateDirectionMillFeature_31 签名简化
+
+  [FeatureSpy260722.cpp]
+  - 新增 NonDirectionCylinderFaceVector_31 局部变量声明
+  - DirectionMillRecognition_31 调用修改（传入 NDC，移除壁面参数）
+  - 新增 WallMillRecognition_31 调用（消费 NDC，输出 LeftSealHole）
+  - CreateDirectionMillFeature_31 调用修改（移除壁面参数）
+  - 新增 CreateWallMillFeature_31 调用
+
+================================================================================
+  第二步：Block UI 特征列表接入（9项修改）
+================================================================================
+
+  [1] FeatureSpy260722.hpp — 着色函数声明（L141-142新增）
+      新增 SetWallOneRightOneCircleThreadedPinHole_31Color(int Color)
+      新增 SetWallNormalThreadedPinHole_31Color(int Color)
+
+  [2] .clear() 调用 — GetInfomation 入口（L701-702）
+      新增 Feature_WallOneRightOneCircleThreadedPinHole_31.clear()
+      新增 Feature_WallNormalThreadedPinHole_31.clear()
+
+  [3] 字符串定义 — ResponseToFeatureList
+      分类字符串（L1434-1440）：WallOneRight/ThreadedPinHoleClassNXString + ClassString
+      Dot 字符串（L1510-1516）：WallOneRight/ThreadedPinHoleNXStringdot + Stringdot
+      中文名称：壁面倒角螺纹销孔类 / 壁面普通螺纹销孔类
+
+  [4] 孔分类列表 — HoleClassflyList（L4554-4563）
+      "+ 壁面倒角螺纹销孔类" 和 "+ 壁面普通螺纹销孔类"（仅 size>0 时 push）
+
+  [5] 分类展开/收起 — ResponseToFeatureList（L5648-5738新增）
+      壁面倒角螺纹销孔类：展开显示实例列表，调用 SetWallOneRightOneCircleThreadedPinHole_31Color(80)
+      壁面普通螺纹销孔类：展开显示实例列表，调用 SetWallNormalThreadedPinHole_31Color(80)
+      收起时删除子项和属性行，恢复默认颜色
+
+  [6] 实例展开/收起 — 面明细显示（L7146-7300新增）
+      壁面倒角螺纹销孔：7面明细（顶面、上圆柱面、中间平面、倒斜角面、底圆柱面、倒圆角面、底面）
+        颜色：186(顶) 103(上圆柱) 78(中平面) 36(倒斜角) 30(底圆柱) 55(倒圆角) 108(底面)
+      壁面普通螺纹销孔：5面明细（顶面、上圆柱面、中间平面、底圆柱面、底面）
+        颜色：186(顶) 103(上圆柱) 78(中平面) 30(底圆柱) 108(底面)
+      收起时用中文冒号判断属性行
+
+  [7] 分类着色函数实现 — FeatureSpy260722.cpp（L12430-12506新增）
+      SetWallOneRightOneCircleThreadedPinHole_31Color：遍历 7 个面向量设色
+      SetWallNormalThreadedPinHole_31Color：遍历 5 个面向量设色
+      模式：for (Feature vector) { for (Face vector) { UF_OBJ_set_color(tag, Color); } }
+
+  [8] SetAllFeatureColor 扩展（L9387-9412新增）
+      增加两类壁面孔的全部面向量着色，确保收起实例/分类后颜色恢复
+
+  [9] FeatureSpyResultDisplay 条件扩展（L1296）
+      条件中新增两个 size()>0 判断，确保壁面孔存在时显示孔分类
+
+================================================================================
+  编译结果
+================================================================================
+
+  日期：2026-07-28 14:47
+  结果：BUILD_SUCCESS
+  错误：0
+  退出码：0
+
+================================================================================
+  UG 运行验证清单
+================================================================================
+
+  编译成功，但以下验证需在 UG 中手工执行：
+
+  1. 数量检查：人工统计壁面倒角螺纹销孔和壁面普通螺纹销孔数量，与列表对比
+
+  2. 拓扑检查：
+     逐个展开壁面倒角螺纹销孔，确认7个面角色正确
+     逐个展开壁面普通螺纹销孔，确认5个面角色正确
+
+  3. 重复识别检查：
+     - 一个销孔只出现一次
+     - 两类销孔之间没有重复
+     - 两类销孔的上下圆柱没有进入后续剩余孔集合
+
+  4. 颜色检查：
+     依次测试展开分类 → 展开实例 → 收起实例 → 切换实例 → 收起分类 → 切换到其他孔特征
+     确认颜色均能正确恢复
+
+  5. 回归检查：
+     确认原四类孔（轴向阶梯通孔/长圆通孔/普通盲孔/圆底盲孔）仍可正常识别
+
+  6. 连续识别检查：连续点击识别按钮，确认不累计旧结果
+
+================================================================================

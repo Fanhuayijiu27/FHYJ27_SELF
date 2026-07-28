@@ -165,7 +165,7 @@ struct DirectionBlindHole
 	std::vector<NXOpen::Face*> BottomFaceVector;
 	char* name;
 };
-
+//-----------------------------------------------31新项目-------------------------------------------------------
 //轴向两级阶梯通孔
 struct DirectionStepThroughHole_31
 {
@@ -204,6 +204,32 @@ struct DirectionRoundBottomBlindHole_31
 	std::vector<NXOpen::Face*> BottomFaceVector;
 	char* name;
 };
+
+//壁面单侧斜角单侧圆角螺纹销孔
+struct WallOneRightOneCircleThreadedPinHole_31
+{
+	std::vector<NXOpen::Face*> TopFaceVector;
+	std::vector<NXOpen::Face*> TopInWallVector;
+	std::vector<NXOpen::Face*> PlanerVector;
+	std::vector<NXOpen::Face*> RightVector;
+	std::vector<NXOpen::Face*> BottomInWallVector;
+	std::vector<NXOpen::Face*> CircleVector;
+	std::vector<NXOpen::Face*> BottomFaceVector;
+	char* name;
+};
+
+//壁面普通螺纹销孔
+struct WallNormalThreadedPinHole_31
+{
+	std::vector<NXOpen::Face*> TopFaceVector;
+	std::vector<NXOpen::Face*> TopInWallVector;
+	std::vector<NXOpen::Face*> PlanerVector;
+	std::vector<NXOpen::Face*> BottomInWallVector;
+	std::vector<NXOpen::Face*> BottomFaceVector;
+	char* name;
+};
+
+//^^^--------------------------------------------31新项目-------------------------------------------------------
 
 //壁面普通通孔
 struct WallNormalHole

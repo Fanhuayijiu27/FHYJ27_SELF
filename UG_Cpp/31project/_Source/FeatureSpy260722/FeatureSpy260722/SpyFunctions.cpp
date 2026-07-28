@@ -1032,11 +1032,11 @@ void CreateDirectionMillFeature(Face* BottomPlaneFace, Face* TopPlaneFace,
 	//UF_unload_library(library_name);
 }
 
-//31新模型轴向孔种子面识别
+//---------------------------------31新模型轴向孔种子面识别---------------------------------
 void DirectionMillRecognition_31(
     const std::vector<NXOpen::Face*>& AllFaces,
     NXOpen::Vector3d _Approach_Normal,
-    std::vector<NXOpen::Face*>& LeftSealHole_FaceVector,
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
     std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole_31,
     std::vector<NXOpen::Face*>& SealFace_DirectionLongRoundThroughHole_31,
     std::vector<NXOpen::Face*>& SealFace_DirectionRoundBottomBlindHole_31,
@@ -1084,13 +1084,13 @@ void DirectionMillRecognition_31(
 			}
 			else
 			{
-				LeftSealHole_FaceVector.push_back(EachFace);//非轴向孔留给旧流程
+				NonDirectionCylinderFaceVector_31.push_back(EachFace);//非轴向孔留给旧流程
 			}
 		}
 	}
 
 	RemoveDplicateFace(sealdirection_FaceVector);
-	RemoveDplicateFace(LeftSealHole_FaceVector);
+	RemoveDplicateFace(NonDirectionCylinderFaceVector_31);
 
 	//第四步2：识别轴向两级阶梯通孔
 	std::vector<NXOpen::Face*> UsedDirectionFaceVector;
@@ -1461,7 +1461,7 @@ void DirectionMillRecognition_31(
 			else
 			{
 				int adjType = (int)AdjFace->SolidFaceType();
-				if (adjType == 5)//FaceTypeBlending
+				if (adjType == 5)//FaceTypeBlending圆角面
 				{
 					BlendFace = AdjFace;
 				}
@@ -1513,7 +1513,320 @@ void DirectionMillRecognition_31(
 	RemoveDplicateFace(UsedDirectionFaceVector);
 }
 
-//新模型轴向孔特征创建
+//---------------------------------31新模型壁面孔特征识别---------------------------------
+void WallMillRecognition_31(
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
+    std::vector<NXOpen::Face*>& LeftSealHole_FaceVector,
+    std::vector<NXOpen::Face*>& SealFace_WallOneRightOneCircleThreadedPinHole_31,
+    std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31
+)
+{
+	std::vector<NXOpen::Face*> UsedWallThreadedPinHoleFaceVector_31;
+
+	//========== Step 5: WallOneRightOneCircleThreadedPinHole_31 ==========
+	for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
+	{
+		Face *EachFace = NonDirectionCylinderFaceVector_31[i];
+
+		if (Is_Face_in_lpFace(EachFace, UsedWallThreadedPinHoleFaceVector_31) != -1)
+		{
+			continue;
+		}
+
+		if (Get_FullCircle_Num1(EachFace) < 2)
+		{
+			continue;
+		}
+
+		std::vector<Face*> EachAd_FaceVector;
+		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
+
+		Face *BlendFace = NULL;
+		Face *RightFace = NULL;
+
+		for (std::vector<Face*>::size_type j = 0; j != EachAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = EachAd_FaceVector[j];
+			int adjType = (int)AdjFace->SolidFaceType();
+
+			if (adjType == 5)//FaceTypeBlending
+			{
+				BlendFace = AdjFace;
+			}
+			else if (AdjFace->SolidFaceType() == Face::FaceTypeConical)
+			{
+				RightFace = AdjFace;
+			}
+		}
+
+		if (BlendFace == NULL || RightFace == NULL)
+		{
+			continue;
+		}
+
+		std::vector<Face*> BlendAd_FaceVector;
+		get_Adjacent_Faces(BlendFace, BlendAd_FaceVector);
+
+		Face *BottomFace = NULL;
+		for (std::vector<Face*>::size_type j = 0; j != BlendAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = BlendAd_FaceVector[j];
+			if (AdjFace != EachFace && AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				BottomFace = AdjFace;
+				break;
+			}
+		}
+
+		if (BottomFace == NULL)
+		{
+			continue;
+		}
+
+		std::vector<Face*> RightAd_FaceVector;
+		get_Adjacent_Faces(RightFace, RightAd_FaceVector);
+
+		Face *MiddlePlanerFace = NULL;
+		for (std::vector<Face*>::size_type j = 0; j != RightAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = RightAd_FaceVector[j];
+			if (AdjFace != EachFace && AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				MiddlePlanerFace = AdjFace;
+				break;
+			}
+		}
+
+		if (MiddlePlanerFace == NULL)
+		{
+			continue;
+		}
+
+		std::vector<Face*> PlanerAd_FaceVector;
+		get_Adjacent_Faces(MiddlePlanerFace, PlanerAd_FaceVector);
+
+		Face *TopInWallFace = NULL;
+		for (std::vector<Face*>::size_type j = 0; j != PlanerAd_FaceVector.size(); j++)
+		{
+			Face *CandidateFace = PlanerAd_FaceVector[j];
+			if (CandidateFace != RightFace && CandidateFace->SolidFaceType() == Face::FaceTypeCylindrical)
+			{
+				TopInWallFace = CandidateFace;
+				break;
+			}
+		}
+
+		if (TopInWallFace == NULL)
+		{
+			continue;
+		}
+
+		{
+			int type1 = 0, norm_dir1 = 0;
+			double point1[3], dir1[3], box1[6], radius1, rad_data1;
+			UF_MODL_ask_face_data(EachFace->Tag(), &type1, point1, dir1, box1, &radius1, &rad_data1, &norm_dir1);
+
+			int type2 = 0, norm_dir2 = 0;
+			double point2[3], dir2[3], box2[6], radius2, rad_data2;
+			UF_MODL_ask_face_data(TopInWallFace->Tag(), &type2, point2, dir2, box2, &radius2, &rad_data2, &norm_dir2);
+
+			std::vector<Edge*> TopEdges = TopInWallFace->GetEdges();
+			if (norm_dir2 != -1 || radius2 >= 35 || TopEdges.size() >= 20)
+			{
+				continue;
+			}
+
+			Vector3d Dir1(dir1[0], dir1[1], dir1[2]);
+			Vector3d Dir2(dir2[0], dir2[1], dir2[2]);
+
+			double AxisAngle = get_Angle_Two_vector3d(Dir1, Dir2);
+			AxisAngle = AxisAngle / PI * 180;
+
+			if (AxisAngle < 1 || AxisAngle > 179)
+			{
+				Vector3d Delta(point2[0] - point1[0], point2[1] - point1[1], point2[2] - point1[2]);
+				Vector3d Cross(Delta.Y * Dir1.Z - Delta.Z * Dir1.Y,
+				               Delta.Z * Dir1.X - Delta.X * Dir1.Z,
+				               Delta.X * Dir1.Y - Delta.Y * Dir1.X);
+				double DirLength = sqrt(Dir1.X * Dir1.X + Dir1.Y * Dir1.Y + Dir1.Z * Dir1.Z);
+				double CrossLength = sqrt(Cross.X * Cross.X + Cross.Y * Cross.Y + Cross.Z * Cross.Z);
+				double AxisDistance = CrossLength / DirLength;
+
+				if (AxisDistance < 0.01 && radius1 < radius2 && fabs(radius1 - radius2) > 0.01)
+				{
+					std::vector<Face*> TopAd_FaceVector;
+					get_Adjacent_Faces(TopInWallFace, TopAd_FaceVector);
+
+					Face *TopFace = NULL;
+					for (std::vector<Face*>::size_type j = 0; j != TopAd_FaceVector.size(); j++)
+					{
+						Face *AdjFace = TopAd_FaceVector[j];
+						if (AdjFace != MiddlePlanerFace && AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+						{
+							TopFace = AdjFace;
+							break;
+						}
+					}
+
+					if (TopFace != NULL)
+					{
+						SealFace_WallOneRightOneCircleThreadedPinHole_31.push_back(EachFace);
+						UsedWallThreadedPinHoleFaceVector_31.push_back(EachFace);
+						UsedWallThreadedPinHoleFaceVector_31.push_back(TopInWallFace);
+					}
+				}
+			}
+		}
+	}
+
+	RemoveDplicateFace(SealFace_WallOneRightOneCircleThreadedPinHole_31);
+	RemoveDplicateFace(UsedWallThreadedPinHoleFaceVector_31);
+
+	//========== Step 6: WallNormalThreadedPinHole_31 ==========
+	for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
+	{
+		Face *EachFace = NonDirectionCylinderFaceVector_31[i];
+
+		if (Is_Face_in_lpFace(EachFace, UsedWallThreadedPinHoleFaceVector_31) != -1)
+		{
+			continue;
+		}
+
+		if (Get_FullCircle_Num1(EachFace) < 2)
+		{
+			continue;
+		}
+
+		std::vector<Face*> EachAd_FaceVector;
+		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
+
+		std::vector<NXOpen::Face*> PlanerFaceVector;
+		for (std::vector<Face*>::size_type j = 0; j != EachAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = EachAd_FaceVector[j];
+			if (AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				PlanerFaceVector.push_back(AdjFace);
+			}
+		}
+
+		RemoveDplicateFace(PlanerFaceVector);
+
+		if (PlanerFaceVector.size() != 2)
+		{
+			continue;
+		}
+
+		Face *MiddlePlanerFace = NULL;
+		Face *BottomFace = NULL;
+		Face *TopInWallFace = NULL;
+
+		for (int p = 0; p < 2; p++)
+		{
+			Face *CandidatePlaner = PlanerFaceVector[p];
+			std::vector<Face*> PlanerAd_FaceVector;
+			get_Adjacent_Faces(CandidatePlaner, PlanerAd_FaceVector);
+
+			for (std::vector<Face*>::size_type j = 0; j != PlanerAd_FaceVector.size(); j++)
+			{
+				Face *AdjFace = PlanerAd_FaceVector[j];
+				if (AdjFace != EachFace && AdjFace->SolidFaceType() == Face::FaceTypeCylindrical)
+				{
+					int type_t = 0, norm_dir_t = 0;
+					double point_t[3], dir_t[3], box_t[6], radius_t, rad_data_t;
+					UF_MODL_ask_face_data(AdjFace->Tag(), &type_t, point_t, dir_t, box_t, &radius_t, &rad_data_t, &norm_dir_t);
+					std::vector<Edge*> TopEdges2 = AdjFace->GetEdges();
+
+					if (norm_dir_t == -1 && radius_t < 35 && TopEdges2.size() < 20)
+					{
+						MiddlePlanerFace = CandidatePlaner;
+						TopInWallFace = AdjFace;
+						BottomFace = PlanerFaceVector[1 - p];
+						break;
+					}
+				}
+			}
+			if (MiddlePlanerFace != NULL) break;
+		}
+
+		if (MiddlePlanerFace == NULL || TopInWallFace == NULL || BottomFace == NULL)
+		{
+			continue;
+		}
+
+		{
+			int type1 = 0, norm_dir1 = 0;
+			double point1[3], dir1[3], box1[6], radius1, rad_data1;
+			UF_MODL_ask_face_data(EachFace->Tag(), &type1, point1, dir1, box1, &radius1, &rad_data1, &norm_dir1);
+
+			int type2 = 0, norm_dir2 = 0;
+			double point2[3], dir2[3], box2[6], radius2, rad_data2;
+			UF_MODL_ask_face_data(TopInWallFace->Tag(), &type2, point2, dir2, box2, &radius2, &rad_data2, &norm_dir2);
+
+			Vector3d Dir1(dir1[0], dir1[1], dir1[2]);
+			Vector3d Dir2(dir2[0], dir2[1], dir2[2]);
+
+			double AxisAngle = get_Angle_Two_vector3d(Dir1, Dir2);
+			AxisAngle = AxisAngle / PI * 180;
+
+			if (AxisAngle < 1 || AxisAngle > 179)
+			{
+				Vector3d Delta(point2[0] - point1[0], point2[1] - point1[1], point2[2] - point1[2]);
+				Vector3d Cross(Delta.Y * Dir1.Z - Delta.Z * Dir1.Y,
+				               Delta.Z * Dir1.X - Delta.X * Dir1.Z,
+				               Delta.X * Dir1.Y - Delta.Y * Dir1.X);
+				double DirLength = sqrt(Dir1.X * Dir1.X + Dir1.Y * Dir1.Y + Dir1.Z * Dir1.Z);
+				double CrossLength = sqrt(Cross.X * Cross.X + Cross.Y * Cross.Y + Cross.Z * Cross.Z);
+				double AxisDistance = CrossLength / DirLength;
+
+				if (AxisDistance < 0.01 && radius1 < radius2 && fabs(radius1 - radius2) > 0.01)
+				{
+					std::vector<Face*> TopAd_FaceVector;
+					get_Adjacent_Faces(TopInWallFace, TopAd_FaceVector);
+
+					Face *TopFace = NULL;
+					for (std::vector<Face*>::size_type j = 0; j != TopAd_FaceVector.size(); j++)
+					{
+						Face *AdjFace = TopAd_FaceVector[j];
+						if (AdjFace != MiddlePlanerFace && AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+						{
+							TopFace = AdjFace;
+							break;
+						}
+					}
+
+					if (TopFace != NULL)
+					{
+						SealFace_WallNormalThreadedPinHole_31.push_back(EachFace);
+						UsedWallThreadedPinHoleFaceVector_31.push_back(EachFace);
+						UsedWallThreadedPinHoleFaceVector_31.push_back(TopInWallFace);
+					}
+				}
+			}
+		}
+	}
+
+	RemoveDplicateFace(SealFace_WallNormalThreadedPinHole_31);
+	RemoveDplicateFace(UsedWallThreadedPinHoleFaceVector_31);
+
+	//========== Remaining faces -> LeftSealHole_FaceVector ==========
+	for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
+	{
+		Face *EachFace = NonDirectionCylinderFaceVector_31[i];
+
+		if (Is_Face_in_lpFace(EachFace, UsedWallThreadedPinHoleFaceVector_31) != -1)
+		{
+			continue;
+		}
+
+		LeftSealHole_FaceVector.push_back(EachFace);
+	}
+
+	RemoveDplicateFace(LeftSealHole_FaceVector);
+}
+
+//---------------------------------31新模型轴向孔特征创建---------------------------------
+
 void CreateDirectionMillFeature_31(
     NXOpen::Vector3d _Approach_Normal,
     const std::vector<NXOpen::Face*>& SealFace_DirectionStepThroughHole_31,
@@ -1930,7 +2243,7 @@ void CreateDirectionMillFeature_31(
 			else
 			{
 				int adjType = (int)AdjFace->SolidFaceType();
-				if (adjType == 5)//FaceTypeBlending
+				if (adjType == 5)//FaceTypeBlending圆角面
 				{
 					CircleFace = AdjFace;
 				}
@@ -2034,8 +2347,211 @@ void CreateDirectionMillFeature_31(
 		Feature_DirectionBlindHole_31.push_back(Feature);
 	}
 }
+//---------------------------------31新模型壁面孔特征创建---------------------------------
+void CreateWallMillFeature_31(
+    const std::vector<NXOpen::Face*>& SealFace_WallOneRightOneCircleThreadedPinHole_31,
+    const std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31,
+    std::vector<WallOneRightOneCircleThreadedPinHole_31*>& Feature_WallOneRightOneCircleThreadedPinHole_31,
+    std::vector<WallNormalThreadedPinHole_31*>& Feature_WallNormalThreadedPinHole_31
+)
+{
+	//========== Create WallOneRightOneCircleThreadedPinHole_31 ==========
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_WallOneRightOneCircleThreadedPinHole_31.size(); i++)
+	{
+		Face *EachFace = SealFace_WallOneRightOneCircleThreadedPinHole_31[i];
 
-//识别壁面和筋面的孔
+		std::vector<Face*> EachAd_FaceVector;
+		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
+
+		Face *BlendFace = NULL;
+		Face *RightFace = NULL;
+		Face *TopInWallFace = NULL;
+		Face *TopFace = NULL;
+		Face *MiddlePlanerFace = NULL;
+		Face *BottomFace = NULL;
+
+		for (std::vector<Face*>::size_type j = 0; j != EachAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = EachAd_FaceVector[j];
+			int adjType = (int)AdjFace->SolidFaceType();
+
+			if (adjType == 5)//FaceTypeBlending
+			{
+				BlendFace = AdjFace;
+			}
+			else if (AdjFace->SolidFaceType() == Face::FaceTypeConical)
+			{
+				RightFace = AdjFace;
+			}
+		}
+
+		if (BlendFace == NULL || RightFace == NULL)
+		{
+			continue;
+		}
+
+		std::vector<Face*> BlendAd_FaceVector;
+		get_Adjacent_Faces(BlendFace, BlendAd_FaceVector);
+		for (std::vector<Face*>::size_type j = 0; j != BlendAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = BlendAd_FaceVector[j];
+			if (AdjFace != EachFace && AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				BottomFace = AdjFace;
+				break;
+			}
+		}
+
+		std::vector<Face*> RightAd_FaceVector;
+		get_Adjacent_Faces(RightFace, RightAd_FaceVector);
+		for (std::vector<Face*>::size_type j = 0; j != RightAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = RightAd_FaceVector[j];
+			if (AdjFace != EachFace && AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				MiddlePlanerFace = AdjFace;
+				break;
+			}
+		}
+
+		if (MiddlePlanerFace == NULL || BottomFace == NULL)
+		{
+			continue;
+		}
+
+		std::vector<Face*> PlanerAd_FaceVector;
+		get_Adjacent_Faces(MiddlePlanerFace, PlanerAd_FaceVector);
+		for (std::vector<Face*>::size_type j = 0; j != PlanerAd_FaceVector.size(); j++)
+		{
+			Face *CandidateFace = PlanerAd_FaceVector[j];
+			if (CandidateFace != RightFace && CandidateFace->SolidFaceType() == Face::FaceTypeCylindrical)
+			{
+				TopInWallFace = CandidateFace;
+				break;
+			}
+		}
+
+		if (TopInWallFace == NULL)
+		{
+			continue;
+		}
+
+		std::vector<Face*> TopAd_FaceVector;
+		get_Adjacent_Faces(TopInWallFace, TopAd_FaceVector);
+		for (std::vector<Face*>::size_type j = 0; j != TopAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = TopAd_FaceVector[j];
+			if (AdjFace != MiddlePlanerFace && AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				TopFace = AdjFace;
+				break;
+			}
+		}
+
+		if (TopFace == NULL)
+		{
+			continue;
+		}
+
+		WallOneRightOneCircleThreadedPinHole_31* Feature = new WallOneRightOneCircleThreadedPinHole_31;
+		Feature->TopFaceVector.push_back(TopFace);
+		Feature->TopInWallVector.push_back(TopInWallFace);
+		Feature->PlanerVector.push_back(MiddlePlanerFace);
+		Feature->RightVector.push_back(RightFace);
+		Feature->BottomInWallVector.push_back(EachFace);
+		Feature->CircleVector.push_back(BlendFace);
+		Feature->BottomFaceVector.push_back(BottomFace);
+		Feature->name = NULL;
+
+		Feature_WallOneRightOneCircleThreadedPinHole_31.push_back(Feature);
+	}
+
+	//========== Create WallNormalThreadedPinHole_31 ==========
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_WallNormalThreadedPinHole_31.size(); i++)
+	{
+		Face *EachFace = SealFace_WallNormalThreadedPinHole_31[i];
+
+		std::vector<Face*> EachAd_FaceVector;
+		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
+
+		std::vector<NXOpen::Face*> PlanerFaceVector;
+		for (std::vector<Face*>::size_type j = 0; j != EachAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = EachAd_FaceVector[j];
+			if (AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				PlanerFaceVector.push_back(AdjFace);
+			}
+		}
+
+		RemoveDplicateFace(PlanerFaceVector);
+
+		if (PlanerFaceVector.size() != 2)
+		{
+			continue;
+		}
+
+		Face *MiddlePlanerFace = NULL;
+		Face *BottomFace = NULL;
+		Face *TopInWallFace = NULL;
+
+		for (int p = 0; p < 2; p++)
+		{
+			Face *CandidatePlaner = PlanerFaceVector[p];
+			std::vector<Face*> PlanerAd_FaceVector;
+			get_Adjacent_Faces(CandidatePlaner, PlanerAd_FaceVector);
+
+			for (std::vector<Face*>::size_type j = 0; j != PlanerAd_FaceVector.size(); j++)
+			{
+				Face *AdjFace = PlanerAd_FaceVector[j];
+				if (AdjFace != EachFace && AdjFace->SolidFaceType() == Face::FaceTypeCylindrical)
+				{
+					MiddlePlanerFace = CandidatePlaner;
+					TopInWallFace = AdjFace;
+					BottomFace = PlanerFaceVector[1 - p];
+					break;
+				}
+			}
+			if (MiddlePlanerFace != NULL) break;
+		}
+
+		if (MiddlePlanerFace == NULL || TopInWallFace == NULL || BottomFace == NULL)
+		{
+			continue;
+		}
+
+		std::vector<Face*> TopAd_FaceVector;
+		get_Adjacent_Faces(TopInWallFace, TopAd_FaceVector);
+
+		Face *TopFace = NULL;
+		for (std::vector<Face*>::size_type j = 0; j != TopAd_FaceVector.size(); j++)
+		{
+			Face *AdjFace = TopAd_FaceVector[j];
+			if (AdjFace != MiddlePlanerFace && AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				TopFace = AdjFace;
+				break;
+			}
+		}
+
+		if (TopFace == NULL)
+		{
+			continue;
+		}
+
+		WallNormalThreadedPinHole_31* Feature = new WallNormalThreadedPinHole_31;
+		Feature->TopFaceVector.push_back(TopFace);
+		Feature->TopInWallVector.push_back(TopInWallFace);
+		Feature->PlanerVector.push_back(MiddlePlanerFace);
+		Feature->BottomInWallVector.push_back(EachFace);
+		Feature->BottomFaceVector.push_back(BottomFace);
+		Feature->name = NULL;
+
+		Feature_WallNormalThreadedPinHole_31.push_back(Feature);
+	}
+}
+
+//旧代码 识别壁面和筋面的孔
 void WallAndRibMillRecognition(std::vector<Face*>AllFaces, std::vector<Face*>&LeftSealHole_FaceVector
 	, std::vector<Face*>&SealFace_WallNormalHole, std::vector<Face*>&SealFace_WallCircleCombineHole
 	, std::vector<Face*>&SealFace_RibCombineHole)
