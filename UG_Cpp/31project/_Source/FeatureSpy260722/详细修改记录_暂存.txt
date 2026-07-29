@@ -1,132 +1,106 @@
 ================================================================================
-  壁面螺纹销孔识别与UI接入 — 完整修改记录
-  日期：2026-07-28
-  结果：BUILD_SUCCESS，0 错误
+  第二步：壁面螺纹安装柱孔 UI 列表接入、高亮、颜色恢复
+  日期：2026-07-28 21:29
+  编译结果：BUILD_SUCCESS（0错误，424警告均为旧代码已有）
 ================================================================================
 
-本记录包含以下两个步骤的全部修改：
-
-  第一步：壁面螺纹销孔识别与创建的独立函数拆分
-  第二步：壁面螺纹销孔完整接入 Block UI 特征列表
-
 ================================================================================
-  第一步：核心识别与创建独立函数拆分
+  文件 1：FeatureSpy260722.hpp（1 处修改）
 ================================================================================
 
-修改目的：
-  将壁面螺纹销孔（WallOneRightOneCircleThreadedPinHole_31 和
-  WallNormalThreadedPinHole_31）的识别与创建逻辑从轴向孔函数中分离，
-  变为两个独立函数。
-
-识别优先级（修改后）：
-  1. DirectionStepThroughHole_31              轴向阶梯通孔
-  2. DirectionLongRoundThroughHole_31         轴向长圆通孔
-  3. DirectionRoundBottomBlindHole_31         轴向圆底盲孔
-  4. DirectionBlindHole_31                    轴向普通盲孔（兜底）
-     ---- 以上由 DirectionMillRecognition_31 处理 ----
-  5. WallOneRightOneCircleThreadedPinHole_31  壁面倒角螺纹销孔
-  6. WallNormalThreadedPinHole_31             壁面普通螺纹销孔
-     ---- 以上由 WallMillRecognition_31 处理 ----
-  剩余 → LeftSealHole_FaceVector
-
-修改文件：
-
-  [SpyFunctions.h]
-  - DirectionMillRecognition_31 签名简化（移除 LeftSealHole_FaceVector 和2个壁面 SealFace 参数，
-    新增 NonDirectionCylinderFaceVector_31 输出参数）
-  - CreateDirectionMillFeature_31 签名简化（移除4个壁面参数）
-  - 新增 WallMillRecognition_31 声明
-  - 新增 CreateWallMillFeature_31 声明
-
-  [SpyFunctions.cpp]
-  - DirectionMillRecognition_31 函数体内3处变量名修改（LeftSealHole→NonDirectionCylinder）
-  - 新增 WallMillRecognition_31 函数（约310行，含Step5+Step6+剩余面传递）
-  - 新增 CreateWallMillFeature_31 函数（约200行，两类壁面孔创建）
-  - CreateDirectionMillFeature_31 签名简化
-
-  [FeatureSpy260722.cpp]
-  - 新增 NonDirectionCylinderFaceVector_31 局部变量声明
-  - DirectionMillRecognition_31 调用修改（传入 NDC，移除壁面参数）
-  - 新增 WallMillRecognition_31 调用（消费 NDC，输出 LeftSealHole）
-  - CreateDirectionMillFeature_31 调用修改（移除壁面参数）
-  - 新增 CreateWallMillFeature_31 调用
+  [位置] L142，SetWallNormalThreadedPinHole_31Color 声明之后
+  [内容] 新增着色函数声明
+    void SetWallThreadedMountingBossHole_31Color(int Color);
 
 ================================================================================
-  第二步：Block UI 特征列表接入（9项修改）
+  文件 2：FeatureSpy260722.cpp（8 处修改）
 ================================================================================
 
-  [1] FeatureSpy260722.hpp — 着色函数声明（L141-142新增）
-      新增 SetWallOneRightOneCircleThreadedPinHole_31Color(int Color)
-      新增 SetWallNormalThreadedPinHole_31Color(int Color)
+  [修改 1] L1324 条件判断
+  在孔特征整体存在性判断中增加：
+    Feature_WallThreadedMountingBossHole_31.size() > 0
 
-  [2] .clear() 调用 — GetInfomation 入口（L701-702）
-      新增 Feature_WallOneRightOneCircleThreadedPinHole_31.clear()
-      新增 Feature_WallNormalThreadedPinHole_31.clear()
+  [修改 2] L1471-L1474 中文名称定义
+  新增分类名称和实例匹配名称：
+    WallThreadedMountingBossHoleClassNXString = "壁面螺纹安装柱孔类"
+    WallThreadedMountingBossHoleClassString
+    WallThreadedMountingBossHoleNXStringdot = "壁面螺纹安装柱孔."
+    WallThreadedMountingBossHoleStringdot
 
-  [3] 字符串定义 — ResponseToFeatureList
-      分类字符串（L1434-1440）：WallOneRight/ThreadedPinHoleClassNXString + ClassString
-      Dot 字符串（L1510-1516）：WallOneRight/ThreadedPinHoleNXStringdot + Stringdot
-      中文名称：壁面倒角螺纹销孔类 / 壁面普通螺纹销孔类
+  [修改 3] L4603-L4607 孔分类列表接入
+  在壁面普通螺纹销孔类之后增加：
+    if (Feature_WallThreadedMountingBossHole_31.size()>0)
+        HoleClassflyList.push_back("+ 壁面螺纹安装柱孔类")
 
-  [4] 孔分类列表 — HoleClassflyList（L4554-4563）
-      "+ 壁面倒角螺纹销孔类" 和 "+ 壁面普通螺纹销孔类"（仅 size>0 时 push）
+  [修改 4] L5762-L5800 分类展开/收起逻辑（插入在壁面倒角螺纹销孔之后、壁面普通通孔之前）
+  展开时：
+    - 标题改为 "- 壁面螺纹安装柱孔类"
+    - 生成实例列表 "+ 壁面螺纹安装柱孔.1" 到 ".N"
+    - 调用 SetWallThreadedMountingBossHole_31Color(80) 高亮分类
+  收起时：
+    - 标题恢复 "+ 壁面螺纹安装柱孔类"
+    - 用 ColonString（中文冒号）和 Pointstring 判断删除子行
+    - 调用 SetAllFeatureColor(DefaultColor) 恢复颜色
 
-  [5] 分类展开/收起 — ResponseToFeatureList（L5648-5738新增）
-      壁面倒角螺纹销孔类：展开显示实例列表，调用 SetWallOneRightOneCircleThreadedPinHole_31Color(80)
-      壁面普通螺纹销孔类：展开显示实例列表，调用 SetWallNormalThreadedPinHole_31Color(80)
-      收起时删除子项和属性行，恢复默认颜色
+  [修改 5] L7477-L7530 实例展开/收起逻辑（插入在壁面倒角螺纹销孔 dot 之后、壁面普通通孔 dot 之前）
+  展开时显示三行属性：
+    顶面：N个
+    孔壁：N个
+    底面：N个
+  高亮颜色：
+    顶面：186
+    孔壁：103
+    底面：108
+  char StringIndex[32] = {0} 代替 new char（仅本次新增）
+  收起时用 ColonString（中文冒号）判断删除子行，避免误删兄弟实例
 
-  [6] 实例展开/收起 — 面明细显示（L7146-7300新增）
-      壁面倒角螺纹销孔：7面明细（顶面、上圆柱面、中间平面、倒斜角面、底圆柱面、倒圆角面、底面）
-        颜色：186(顶) 103(上圆柱) 78(中平面) 36(倒斜角) 30(底圆柱) 55(倒圆角) 108(底面)
-      壁面普通螺纹销孔：5面明细（顶面、上圆柱面、中间平面、底圆柱面、底面）
-        颜色：186(顶) 103(上圆柱) 78(中平面) 30(底圆柱) 108(底面)
-      收起时用中文冒号判断属性行
+  [修改 6] L9834-L9842 SetAllFeatureColor 函数
+  在壁面普通螺纹销孔着色块之后增加安装柱孔三面向量遍历：
+    TopFaceVector
+    InWallVector
+    BottomFaceVector
 
-  [7] 分类着色函数实现 — FeatureSpy260722.cpp（L12430-12506新增）
-      SetWallOneRightOneCircleThreadedPinHole_31Color：遍历 7 个面向量设色
-      SetWallNormalThreadedPinHole_31Color：遍历 5 个面向量设色
-      模式：for (Feature vector) { for (Face vector) { UF_OBJ_set_color(tag, Color); } }
-
-  [8] SetAllFeatureColor 扩展（L9387-9412新增）
-      增加两类壁面孔的全部面向量着色，确保收起实例/分类后颜色恢复
-
-  [9] FeatureSpyResultDisplay 条件扩展（L1296）
-      条件中新增两个 size()>0 判断，确保壁面孔存在时显示孔分类
+  [修改 7] L12863-L12878 SetWallThreadedMountingBossHole_31Color 函数实现
+  遍历 Feature_WallThreadedMountingBossHole_31，对每个实例的
+  TopFaceVector、InWallVector、BottomFaceVector 调用 UF_OBJ_set_color
 
 ================================================================================
-  编译结果
+  关键设计决策
 ================================================================================
 
-  日期：2026-07-28 14:47
-  结果：BUILD_SUCCESS
-  错误：0
-  退出码：0
+  1. 实例展开只显示3行属性（顶面/孔壁/底面），不显示外圆柱和圆角
+  2. 实例高亮颜色：顶面186、孔壁103、底面108（复用 WallNormalThreadedPinHole 角色颜色）
+  3. 分类整体高亮颜色：80（与相邻壁面孔分类一致）
+  4. 实例收起使用中文冒号（：）判断，避免英文句点误删兄弟实例
+  5. char StringIndex[32] = {0} 代替 new char（实例索引字符串）
+  6. 连续识别已有一条 .clear()（第一步完成）
 
 ================================================================================
-  UG 运行验证清单
+  UG 验证步骤
 ================================================================================
 
-  编译成功，但以下验证需在 UG 中手工执行：
+  1. 分类数量：确认 "壁面螺纹安装柱孔类" 显示且数量正确
+  2. 分类展开/收起：点击 +/- 切换正常
+  3. 实例展开：顶面/孔壁/底面高亮正确
+  4. 实例收起：颜色正确恢复，兄弟实例未被误删
+  5. 切换到其他孔分类再切回：颜色正常
+  6. 连续识别：特征数量不翻倍，列表不重复
+  7. 回归测试：前六类 _31 孔仍正常运行
+  8. 不完整外圆柱安装柱孔：仍能识别
+  9. 非安装柱孔未被误识别
 
-  1. 数量检查：人工统计壁面倒角螺纹销孔和壁面普通螺纹销孔数量，与列表对比
-
-  2. 拓扑检查：
-     逐个展开壁面倒角螺纹销孔，确认7个面角色正确
-     逐个展开壁面普通螺纹销孔，确认5个面角色正确
-
-  3. 重复识别检查：
-     - 一个销孔只出现一次
-     - 两类销孔之间没有重复
-     - 两类销孔的上下圆柱没有进入后续剩余孔集合
-
-  4. 颜色检查：
-     依次测试展开分类 → 展开实例 → 收起实例 → 切换实例 → 收起分类 → 切换到其他孔特征
-     确认颜色均能正确恢复
-
-  5. 回归检查：
-     确认原四类孔（轴向阶梯通孔/长圆通孔/普通盲孔/圆底盲孔）仍可正常识别
-
-  6. 连续识别检查：连续点击识别按钮，确认不累计旧结果
-
+================================================================================
+  第二步完成标准
+================================================================================
+  1.  安装柱孔分类正确显示                     [待UG验证]
+  2.  分类展开和收起正常                       [待UG验证]
+  3.  实例展开和收起正常                       [待UG验证]
+  4.  顶面、孔壁、底面高亮正确                 [待UG验证]
+  5.  SetWallThreadedMountingBossHole_31Color 已实现  [[OK]]
+  6.  SetAllFeatureColor 已完整接入            [[OK]]
+  7.  不误删兄弟实例（使用中文冒号判断）       [[OK]]
+  8.  连续识别不累计结果                       [[OK]]
+  9.  不完整外圆柱安装柱孔能够识别             [待UG验证]
+  10. 前六类孔回归测试正常                     [待UG验证]
+  11. 自动编译 BUILD_SUCCESS 0错误             [[OK]]
 ================================================================================

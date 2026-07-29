@@ -699,6 +699,7 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 				Feature_DirectionRoundBottomBlindHole_31.clear();
 				Feature_WallOneRightOneCircleThreadedPinHole_31.clear();
 				Feature_WallNormalThreadedPinHole_31.clear();
+				Feature_WallThreadedMountingBossHole_31.clear();
 
 
 
@@ -779,14 +780,18 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 					SealFace_DirectionBlindHole_31
 				);
 
-				//31 Wall Threaded Pin Hole Recognition
+				//31 壁面倒角螺纹销孔/壁面普通螺纹销孔种子面识别
 				std::vector<Face*> SealFace_WallOneRightOneCircleThreadedPinHole_31;
 				std::vector<Face*> SealFace_WallNormalThreadedPinHole_31;
+				//31 壁面螺纹安装柱孔种子面识别
+				std::vector<Face*> SealFace_WallThreadedMountingBossHole_31;
+
 				WallMillRecognition_31(
 					NonDirectionCylinderFaceVector_31,
 					LeftSealHole_FaceVector1,
 					SealFace_WallOneRightOneCircleThreadedPinHole_31,
-					SealFace_WallNormalThreadedPinHole_31
+					SealFace_WallNormalThreadedPinHole_31,
+					SealFace_WallThreadedMountingBossHole_31
 				);
 				CreateDirectionMillFeature_31(
 					_Approach_Normal,
@@ -798,15 +803,18 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 					Feature_DirectionRoundBottomBlindHole_31, Feature_DirectionBlindHole_31
 				);
 
-				//31 Wall Threaded Pin Hole Creation
+				//31 壁面螺纹销孔创建
 				CreateWallMillFeature_31(
 					SealFace_WallOneRightOneCircleThreadedPinHole_31,
 					SealFace_WallNormalThreadedPinHole_31,
+					SealFace_WallThreadedMountingBossHole_31,
 					Feature_WallOneRightOneCircleThreadedPinHole_31,
-					Feature_WallNormalThreadedPinHole_31
+					Feature_WallNormalThreadedPinHole_31,
+					Feature_WallThreadedMountingBossHole_31
 				);
 				std::vector<NXOpen::Face *>LeftSealHole_FaceVector2;
 
+				
 				// /*int IsOrdering = DifineDialogBox("是否孔的进行种子面排序");
 				// if (IsOrdering == 5)
 				// {
@@ -940,6 +948,7 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 
 			//准备自动输出一次XML
 			_xml = new xml();
+
 			_xml->initial(Feature_CircularGroove0, Feature_CircularGroove1, Feature_SubsidenceGroove,
 				Feature_PlanerBlindGroove, Feature_PassGroove,
 				Feature_DoubleLayerBoss, Feature_NormalBoss, Feature_NoSideBoss,
@@ -1312,7 +1321,7 @@ void FeatureSpy260722::FeatureSpyResultDisplay()
 	Feature_BossManyLayerHole.size() > 0 || Feature_BossOutsideWideCombineHole.size() > 0 ||
 	Feature_BossInsideWideCombineHole.size() > 0 || Feature_BossMidCricleCombineHole.size() > 0 ||
 	Feature_BossNormalBlindHole.size() > 0 || Feature_BossRightBlindHole.size() > 0)*/
-	if (Feature_DirectionNormalHole.size() > 0 || Feature_DirectionRightHole.size() > 0 || Feature_DirectionBlindHole.size() > 0 || Feature_DirectionStepThroughHole_31.size() > 0 || Feature_DirectionLongRoundThroughHole_31.size() > 0 || Feature_DirectionBlindHole_31.size() > 0 || Feature_DirectionRoundBottomBlindHole_31.size() > 0 || Feature_WallOneRightOneCircleThreadedPinHole_31.size() > 0 || Feature_WallNormalThreadedPinHole_31.size() > 0 || Feature_WallNormalHole.size() > 0 ||
+	if (Feature_DirectionNormalHole.size() > 0 || Feature_DirectionRightHole.size() > 0 || Feature_DirectionBlindHole.size() > 0 || Feature_DirectionStepThroughHole_31.size() > 0 || Feature_DirectionLongRoundThroughHole_31.size() > 0 || Feature_DirectionBlindHole_31.size() > 0 || Feature_DirectionRoundBottomBlindHole_31.size() > 0 || Feature_WallOneRightOneCircleThreadedPinHole_31.size() > 0 || Feature_WallNormalThreadedPinHole_31.size() > 0 || Feature_WallThreadedMountingBossHole_31.size() > 0 || Feature_WallNormalHole.size() > 0 ||
 		Feature_WallCircleCombineHole.size() > 0 || Feature_RibCombineHole.size() > 0 ||
 		Feature_BossNormalHole.size() > 0 || Feature_BossOneRightHole.size() > 0 ||
 		Feature_BossOneCircleHole.size() > 0 || Feature_BossDoubleRightHole.size() > 0 ||
@@ -1459,6 +1468,10 @@ NXString WallNormalThreadedPinHoleClassNXString = "壁面普通螺纹销孔类";
 
 std::string WallNormalThreadedPinHoleClassString(WallNormalThreadedPinHoleClassNXString.GetUTF8Text());
 
+	NXString WallThreadedMountingBossHoleClassNXString = "壁面螺纹安装柱孔类";
+
+	std::string WallThreadedMountingBossHoleClassString(WallThreadedMountingBossHoleClassNXString.GetUTF8Text());
+
 	NXString DirectionBlindHoleNXString = "轴向无倒角盲孔类";//子分类
 	std::string DirectionBlindHoleString(DirectionBlindHoleNXString.GetUTF8Text());
 
@@ -1534,6 +1547,10 @@ std::string WallOneRightOneCircleThreadedPinHoleStringdot(WallOneRightOneCircleT
 NXString WallNormalThreadedPinHoleNXStringdot = "壁面普通螺纹销孔.";
 
 std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXStringdot.GetUTF8Text());
+
+	NXString WallThreadedMountingBossHoleNXStringdot = "壁面螺纹安装柱孔.";
+
+	std::string WallThreadedMountingBossHoleStringdot(WallThreadedMountingBossHoleNXStringdot.GetUTF8Text());
 
 	NXString DirectionBlindHoleNXStringdot = "轴向无倒角盲孔.";//子分类
 	std::string DirectionBlindHoleStringdot(DirectionBlindHoleNXStringdot.GetUTF8Text());
@@ -4583,6 +4600,12 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 
 
+				NXString WallThreadedMountingBossHole_31NXString = "+ 壁面螺纹安装柱孔类";
+				if (Feature_WallThreadedMountingBossHole_31.size()>0)
+				{
+					HoleClassflyList.push_back(WallThreadedMountingBossHole_31NXString);
+				}
+
 			NXString DirectionNormalHoleNXString = "+ 轴向普通孔类";
 			if (Feature_DirectionNormalHole.size()>0)
 			{
@@ -5736,6 +5759,52 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 
 	//------------------------------------------------壁面通孔-----------------------------------------------
+			else if (FeatureNameString.find(WallThreadedMountingBossHoleClassString) != std::string::npos)
+			{
+				NXString PlusNXString = "+";
+				std::string PlusString(PlusNXString.GetUTF8Text());
+
+			if (FeatureNameString.find(PlusString) != string::npos)
+			{
+				std::vector<NXString> AddStringList;
+				std::vector<NXString>::iterator iter = listStrings.begin();
+				iter += iRowIndex;
+				*iter = "- 壁面螺纹安装柱孔类";
+				for (std::vector<WallThreadedMountingBossHole_31*>::size_type ii = 0; ii != Feature_WallThreadedMountingBossHole_31.size(); ii++)
+				{
+					int index = ii + 1;
+					char StringIndex[32] = {0};
+					sprintf(StringIndex, "%d", index);
+					NXString NXStringIndex = StringIndex;
+					NXString HoleSpyResultDisplayString = "  + 壁面螺纹安装柱孔." + NXStringIndex;
+					AddStringList.push_back(HoleSpyResultDisplayString);
+				}
+				iter++;
+				listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+				SetAllFeatureColor(DefaultColor);
+				SetWallThreadedMountingBossHole_31Color(80);
+			}
+			else
+			{
+				std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
+				iter += iRowIndex;
+				*iter = "+ 壁面螺纹安装柱孔类";
+				SetAllFeatureColor(DefaultColor); iter++;
+				while (iter != listStrings.end())
+				{
+					NXString BelongNXString = *iter;
+					std::string BelongString(BelongNXString.GetUTF8Text());
+					if (BelongString.find(Pointstring) != std::string::npos || BelongString.find(ColonString) != std::string::npos)
+					{
+						listStrings.erase(iter);
+						iter = listStrings.begin();
+						iter += iRowIndex + 1;
+					}
+					else break;
+				}
+			}
+			}
+
 	else if (FeatureNameString.find(WallNormalHoleString) != std::string::npos)//1级  //G
 	{
 		NXString PlusNXString = "+";
@@ -7405,6 +7474,66 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			}
 		}
 	//------------------------------------------------壁面通孔-----------------------------------------------
+			else if (FeatureNameString.find(WallThreadedMountingBossHoleStringdot) != std::string::npos)
+			{
+				char str[5];
+				int HoleNumber = to_int(FeatureNameString);
+				selectNumber = HoleNumber;
+				sprintf(str, "%d", HoleNumber);
+				std::string HoleNumberString = str;
+				NXString PlusNXString = "+";
+				std::string PlusString(PlusNXString.GetUTF8Text());
+				if (FeatureNameString.find(PlusString) != string::npos)
+				{
+					std::vector<NXString> AddStringList;
+					std::vector<NXString>::iterator iter = listStrings.begin();
+					iter += iRowIndex;
+					*iter = "  - 壁面螺纹安装柱孔." + HoleNumberString;
+
+					WallThreadedMountingBossHole_31* EachFeature = Feature_WallThreadedMountingBossHole_31[HoleNumber - 1];
+					char* s_TopFaceVector = new char; sprintf(s_TopFaceVector, "%d", (int)EachFeature->TopFaceVector.size());
+					NXString ns_TopFaceVector = s_TopFaceVector; delete s_TopFaceVector;
+					NXString str_TopFaceVector = "    顶面：" + ns_TopFaceVector + "个";
+					AddStringList.push_back(str_TopFaceVector);
+					char* s_InWallVector = new char; sprintf(s_InWallVector, "%d", (int)EachFeature->InWallVector.size());
+					NXString ns_InWallVector = s_InWallVector; delete s_InWallVector;
+					NXString str_InWallVector = "    孔壁：" + ns_InWallVector + "个";
+					AddStringList.push_back(str_InWallVector);
+					char* s_BottomFaceVector = new char; sprintf(s_BottomFaceVector, "%d", (int)EachFeature->BottomFaceVector.size());
+					NXString ns_BottomFaceVector = s_BottomFaceVector; delete s_BottomFaceVector;
+					NXString str_BottomFaceVector = "    底面：" + ns_BottomFaceVector + "个";
+					AddStringList.push_back(str_BottomFaceVector);
+
+					SetAllFeatureColor(DefaultColor);
+					for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
+						UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), 186);
+					for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++)
+						UF_OBJ_set_color(EachFeature->InWallVector[j]->Tag(), 103);
+					for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++)
+						UF_OBJ_set_color(EachFeature->BottomFaceVector[j]->Tag(), 108);
+
+					iter++; listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+				}
+				else
+				{
+					std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
+					iter += iRowIndex;
+					*iter = "  + 壁面螺纹安装柱孔." + HoleNumberString;
+					SetAllFeatureColor(DefaultColor);
+					iter++;
+					while (iter != listStrings.end())
+					{
+						NXString BelongNXString = *iter;
+						std::string BelongString(BelongNXString.GetUTF8Text());
+						if (BelongString.find(ColonString) != std::string::npos)
+						{
+							listStrings.erase(iter); iter = listStrings.begin(); iter += iRowIndex + 1;
+						}
+						else break;
+					}
+				}
+			}
+
 	else if (FeatureNameString.find(WallNormalHoleStringdot) != std::string::npos)//孔3级 G
 	{
 		char str[5];
@@ -9702,6 +9831,15 @@ void FeatureSpy260722::SetAllFeatureColor(int i) // 取消高亮的功能
 			for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomInWallVector.size(); j++) { Face* EachFace = EachFeature->BottomInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
 			for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
 		}
+
+			//--------------------------------------------壁面螺纹安装柱孔_31着色---------------------------------------------------------
+			for (std::vector<WallThreadedMountingBossHole_31*>::size_type ii = 0; ii != Feature_WallThreadedMountingBossHole_31.size(); ii++)
+			{
+				WallThreadedMountingBossHole_31* EachFeature = Feature_WallThreadedMountingBossHole_31[ii];
+				for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+				for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++) { Face* EachFace = EachFeature->InWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+				for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+			}
 	//^^^--------------------------------------------31新项目---------------------------------------------------------
 
 
@@ -12730,6 +12868,21 @@ void FeatureSpy260722::SetWallNormalThreadedPinHole_31Color(int Color)
 			UF_OBJ_set_color(EachFeature->BottomFaceVector[j]->Tag(), Color);
 	}
 }
+
+	void FeatureSpy260722::SetWallThreadedMountingBossHole_31Color(int Color)
+	{
+		//--------------------------------------------31壁面螺纹安装柱孔着色---------------------------------------------------------
+		for (std::vector<WallThreadedMountingBossHole_31*>::size_type ii = 0; ii != Feature_WallThreadedMountingBossHole_31.size(); ii++)
+		{
+			WallThreadedMountingBossHole_31* EachFeature = Feature_WallThreadedMountingBossHole_31[ii];
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
+				UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), Color);
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++)
+				UF_OBJ_set_color(EachFeature->InWallVector[j]->Tag(), Color);
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++)
+				UF_OBJ_set_color(EachFeature->BottomFaceVector[j]->Tag(), Color);
+		}
+	}
 
 
 

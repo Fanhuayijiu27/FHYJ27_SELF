@@ -229,6 +229,15 @@ struct WallNormalThreadedPinHole_31
 	char* name;
 };
 
+//壁面螺纹安装柱孔
+struct WallThreadedMountingBossHole_31
+{
+    std::vector<NXOpen::Face*> TopFaceVector;
+    std::vector<NXOpen::Face*> InWallVector;
+    std::vector<NXOpen::Face*> BottomFaceVector;
+    char* name;
+};
+
 //^^^--------------------------------------------31新项目-------------------------------------------------------
 
 //壁面普通通孔

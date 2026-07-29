@@ -81,20 +81,23 @@ DllExport void CreateDirectionMillFeature_31(
     std::vector<DirectionRoundBottomBlindHole_31*>& Feature_DirectionRoundBottomBlindHole_31,
     std::vector<DirectionBlindHole_31*>& Feature_DirectionBlindHole_31
 );
-//--------------------------------------------31新模型识别壁面螺纹销孔--------------------------------------------
+//--------------------------------------------31新模型识别壁面螺纹销孔/螺纹安装柱孔--------------------------------------------
 DllExport void WallMillRecognition_31(
     std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
     std::vector<NXOpen::Face*>& LeftSealHole_FaceVector,
     std::vector<NXOpen::Face*>& SealFace_WallOneRightOneCircleThreadedPinHole_31,
-    std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31
+    std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31,
+    std::vector<NXOpen::Face*>& SealFace_WallThreadedMountingBossHole_31
 );
 
-//--------------------------------------------31新模型创建壁面螺纹销孔特征--------------------------------------------
+//--------------------------------------------31新模型创建壁面螺纹销孔特征/螺纹安装柱孔--------------------------------------------
 DllExport void CreateWallMillFeature_31(
     const std::vector<NXOpen::Face*>& SealFace_WallOneRightOneCircleThreadedPinHole_31,
     const std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31,
+    const std::vector<NXOpen::Face*>& SealFace_WallThreadedMountingBossHole_31,
     std::vector<WallOneRightOneCircleThreadedPinHole_31*>& Feature_WallOneRightOneCircleThreadedPinHole_31,
-    std::vector<WallNormalThreadedPinHole_31*>& Feature_WallNormalThreadedPinHole_31
+    std::vector<WallNormalThreadedPinHole_31*>& Feature_WallNormalThreadedPinHole_31,
+    std::vector<WallThreadedMountingBossHole_31*>& Feature_WallThreadedMountingBossHole_31
 );
 
 

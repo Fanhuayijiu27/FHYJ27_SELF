@@ -1460,8 +1460,8 @@ void DirectionMillRecognition_31(
 			}
 			else
 			{
-				int adjType = (int)AdjFace->SolidFaceType();
-				if (adjType == 5)//FaceTypeBlending圆角面
+				Face::FaceType adjType = AdjFace->SolidFaceType();
+				if (adjType == Face::FaceTypeSurfaceOfRevolution)//SurfaceOfRevolution圆角面
 				{
 					BlendFace = AdjFace;
 				}
@@ -1518,12 +1518,13 @@ void WallMillRecognition_31(
     std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
     std::vector<NXOpen::Face*>& LeftSealHole_FaceVector,
     std::vector<NXOpen::Face*>& SealFace_WallOneRightOneCircleThreadedPinHole_31,
-    std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31
+    std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31,
+    std::vector<NXOpen::Face*>& SealFace_WallThreadedMountingBossHole_31
 )
 {
 	std::vector<NXOpen::Face*> UsedWallThreadedPinHoleFaceVector_31;
 
-	//========== Step 5: WallOneRightOneCircleThreadedPinHole_31 ==========
+	//========== Step 5: 壁面倒角螺纹销孔 WallOneRightOneCircleThreadedPinHole_31 ==========
 	for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
 	{
 		Face *EachFace = NonDirectionCylinderFaceVector_31[i];
@@ -1547,9 +1548,9 @@ void WallMillRecognition_31(
 		for (std::vector<Face*>::size_type j = 0; j != EachAd_FaceVector.size(); j++)
 		{
 			Face *AdjFace = EachAd_FaceVector[j];
-			int adjType = (int)AdjFace->SolidFaceType();
+			Face::FaceType adjType = AdjFace->SolidFaceType();
 
-			if (adjType == 5)//FaceTypeBlending
+			if (adjType == Face::FaceTypeSurfaceOfRevolution)//SurfaceOfRevolution
 			{
 				BlendFace = AdjFace;
 			}
@@ -1682,7 +1683,7 @@ void WallMillRecognition_31(
 	RemoveDplicateFace(SealFace_WallOneRightOneCircleThreadedPinHole_31);
 	RemoveDplicateFace(UsedWallThreadedPinHoleFaceVector_31);
 
-	//========== Step 6: WallNormalThreadedPinHole_31 ==========
+	//========== Step 6: 壁面普通螺纹销孔 WallNormalThreadedPinHole_31 ==========
 	for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
 	{
 		Face *EachFace = NonDirectionCylinderFaceVector_31[i];
@@ -1808,6 +1809,192 @@ void WallMillRecognition_31(
 
 	RemoveDplicateFace(SealFace_WallNormalThreadedPinHole_31);
 	RemoveDplicateFace(UsedWallThreadedPinHoleFaceVector_31);
+
+		//========== Step 7: 壁面螺纹安装柱孔 WallThreadedMountingBossHole_31 ==========
+		for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
+		{
+			Face *EachFace = NonDirectionCylinderFaceVector_31[i];
+
+			if (Is_Face_in_lpFace(EachFace, UsedWallThreadedPinHoleFaceVector_31) != -1)
+			{
+				continue;
+			}
+
+			Face* InWallFace = EachFace;
+
+			if (Get_FullCircle_Num1(InWallFace) < 2)
+			{
+				continue;
+			}
+
+			int typeIW = 0, norm_dirIW = 0;
+			double pointIW[3], dirIW[3], boxIW[6], radiusIW, rad_dataIW;
+			UF_MODL_ask_face_data(InWallFace->Tag(), &typeIW, pointIW, dirIW, boxIW, &radiusIW, &rad_dataIW, &norm_dirIW);
+			std::vector<Edge*> IWEdges = InWallFace->GetEdges();
+
+			if (norm_dirIW != -1 || radiusIW >= 35 || IWEdges.size() >= 20)
+			{
+				continue;
+			}
+
+			std::vector<Face*> InWallAdFaceVector;
+			get_Adjacent_Faces(InWallFace, InWallAdFaceVector);
+
+			std::vector<NXOpen::Face*> PlanerFaceVector_31;
+
+			for (std::vector<Face*>::size_type j = 0; j != InWallAdFaceVector.size(); j++)
+			{
+				Face *AdjFace = InWallAdFaceVector[j];
+				if (AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+				{
+					PlanerFaceVector_31.push_back(AdjFace);
+				}
+			}
+
+			RemoveDplicateFace(PlanerFaceVector_31);
+
+			if (PlanerFaceVector_31.size() != 2)
+			{
+				continue;
+			}
+
+			Face* TopFace = NULL;
+			Face* BottomFace = NULL;
+			Face* OuterCylinderFace = NULL;
+			Face* CircleFace = NULL;
+			int TopFaceCandidateNum_31 = 0;
+
+			for (int p = 0; p < 2; p++)
+			{
+				Face* CandidatePlanerFace = PlanerFaceVector_31[p];
+
+				std::vector<Face*> PlanerAdFaceVector;
+				get_Adjacent_Faces(CandidatePlanerFace, PlanerAdFaceVector);
+
+				int OuterCylinderNum_31 = 0;
+				Face* CandidateOuterCylinderFace = NULL;
+
+				for (std::vector<Face*>::size_type j = 0; j != PlanerAdFaceVector.size(); j++)
+				{
+					Face *CandidateFace = PlanerAdFaceVector[j];
+
+					if (CandidateFace == InWallFace)
+					{
+						continue;
+					}
+
+					if (CandidateFace->SolidFaceType() != Face::FaceTypeCylindrical)
+					{
+						continue;
+					}
+
+					int typeOC = 0, norm_dirOC = 0;
+					double pointOC[3], dirOC[3], boxOC[6], radiusOC, rad_dataOC;
+					UF_MODL_ask_face_data(CandidateFace->Tag(), &typeOC, pointOC, dirOC, boxOC, &radiusOC, &rad_dataOC, &norm_dirOC);
+
+					if (norm_dirOC == 1)
+					{
+						OuterCylinderNum_31++;
+						CandidateOuterCylinderFace = CandidateFace;
+					}
+				}
+
+				if (OuterCylinderNum_31 != 1)
+				{
+					continue;
+				}
+
+				int typeOC2 = 0, norm_dirOC2 = 0;
+				double pointOC2[3], dirOC2[3], boxOC2[6], radiusOC2, rad_dataOC2;
+				UF_MODL_ask_face_data(CandidateOuterCylinderFace->Tag(), &typeOC2, pointOC2, dirOC2, boxOC2, &radiusOC2, &rad_dataOC2, &norm_dirOC2);
+
+				Vector3d InnerDirVector(dirIW[0], dirIW[1], dirIW[2]);
+				Vector3d OuterDirVector(dirOC2[0], dirOC2[1], dirOC2[2]);
+
+				double AxisAngle = get_Angle_Two_vector3d(InnerDirVector, OuterDirVector);
+				AxisAngle = AxisAngle / PI * 180;
+
+				if (!(AxisAngle < 1 || AxisAngle > 179))
+				{
+					continue;
+				}
+
+				Vector3d Delta(pointOC2[0] - pointIW[0], pointOC2[1] - pointIW[1], pointOC2[2] - pointIW[2]);
+				Vector3d Cross(Delta.Y * InnerDirVector.Z - Delta.Z * InnerDirVector.Y,
+				               Delta.Z * InnerDirVector.X - Delta.X * InnerDirVector.Z,
+				               Delta.X * InnerDirVector.Y - Delta.Y * InnerDirVector.X);
+				double DirLength = sqrt(InnerDirVector.X * InnerDirVector.X + InnerDirVector.Y * InnerDirVector.Y + InnerDirVector.Z * InnerDirVector.Z);
+				double CrossLength = sqrt(Cross.X * Cross.X + Cross.Y * Cross.Y + Cross.Z * Cross.Z);
+				double AxisDistance = CrossLength / DirLength;
+
+				if (!(AxisDistance < 0.01))
+				{
+					continue;
+				}
+
+				if (!(radiusOC2 > radiusIW && fabs(radiusOC2 - radiusIW) > 0.01))
+				{
+					continue;
+				}
+
+				std::vector<Face*> OuterCylinderAdFaceVector;
+				get_Adjacent_Faces(CandidateOuterCylinderFace, OuterCylinderAdFaceVector);
+
+				bool HasCircle_31 = false;
+				Face* CandidateCircleFace = NULL;
+
+				for (std::vector<Face*>::size_type j = 0; j != OuterCylinderAdFaceVector.size(); j++)
+				{
+					Face *AdjFace = OuterCylinderAdFaceVector[j];
+					if (AdjFace != CandidatePlanerFace)
+					{
+						Face::FaceType adjType = AdjFace->SolidFaceType();
+						if (adjType == Face::FaceTypeBlending)
+						{
+							HasCircle_31 = true;
+							CandidateCircleFace = AdjFace;
+							break;
+						}
+					}
+				}
+
+				if (!HasCircle_31)
+				{
+					continue;
+				}
+
+				TopFaceCandidateNum_31++;
+				TopFace = CandidatePlanerFace;
+				OuterCylinderFace = CandidateOuterCylinderFace;
+				CircleFace = CandidateCircleFace;
+			}
+
+			if (TopFaceCandidateNum_31 != 1)
+			{
+				continue;
+			}
+
+			if (PlanerFaceVector_31[0] == TopFace)
+			{
+				BottomFace = PlanerFaceVector_31[1];
+			}
+			else
+			{
+				BottomFace = PlanerFaceVector_31[0];
+			}
+
+			if (TopFace == NULL || BottomFace == NULL || TopFace == BottomFace
+				|| OuterCylinderFace == NULL || CircleFace == NULL)
+			{
+				continue;
+			}
+
+			SealFace_WallThreadedMountingBossHole_31.push_back(InWallFace);
+			UsedWallThreadedPinHoleFaceVector_31.push_back(InWallFace);
+		}
+
+		RemoveDplicateFace(SealFace_WallThreadedMountingBossHole_31);
+		RemoveDplicateFace(UsedWallThreadedPinHoleFaceVector_31);
 
 	//========== Remaining faces -> LeftSealHole_FaceVector ==========
 	for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
@@ -2242,8 +2429,8 @@ void CreateDirectionMillFeature_31(
 			}
 			else
 			{
-				int adjType = (int)AdjFace->SolidFaceType();
-				if (adjType == 5)//FaceTypeBlending圆角面
+				Face::FaceType adjType = AdjFace->SolidFaceType();
+				if (adjType == Face::FaceTypeSurfaceOfRevolution)//SurfaceOfRevolution平的圆角面
 				{
 					CircleFace = AdjFace;
 				}
@@ -2351,11 +2538,13 @@ void CreateDirectionMillFeature_31(
 void CreateWallMillFeature_31(
     const std::vector<NXOpen::Face*>& SealFace_WallOneRightOneCircleThreadedPinHole_31,
     const std::vector<NXOpen::Face*>& SealFace_WallNormalThreadedPinHole_31,
+    const std::vector<NXOpen::Face*>& SealFace_WallThreadedMountingBossHole_31,
     std::vector<WallOneRightOneCircleThreadedPinHole_31*>& Feature_WallOneRightOneCircleThreadedPinHole_31,
-    std::vector<WallNormalThreadedPinHole_31*>& Feature_WallNormalThreadedPinHole_31
+    std::vector<WallNormalThreadedPinHole_31*>& Feature_WallNormalThreadedPinHole_31,
+    std::vector<WallThreadedMountingBossHole_31*>& Feature_WallThreadedMountingBossHole_31
 )
 {
-	//========== Create WallOneRightOneCircleThreadedPinHole_31 ==========
+	//========== Create WallOneRightOneCircleThreadedPinHole_31 壁面倒角螺纹销孔==========
 	for (std::vector<Face*>::size_type i = 0; i != SealFace_WallOneRightOneCircleThreadedPinHole_31.size(); i++)
 	{
 		Face *EachFace = SealFace_WallOneRightOneCircleThreadedPinHole_31[i];
@@ -2373,9 +2562,9 @@ void CreateWallMillFeature_31(
 		for (std::vector<Face*>::size_type j = 0; j != EachAd_FaceVector.size(); j++)
 		{
 			Face *AdjFace = EachAd_FaceVector[j];
-			int adjType = (int)AdjFace->SolidFaceType();
+			Face::FaceType adjType = AdjFace->SolidFaceType();
 
-			if (adjType == 5)//FaceTypeBlending
+			if (adjType == Face::FaceTypeSurfaceOfRevolution)//SurfaceOfRevolution平的圆角面
 			{
 				BlendFace = AdjFace;
 			}
@@ -2466,7 +2655,7 @@ void CreateWallMillFeature_31(
 		Feature_WallOneRightOneCircleThreadedPinHole_31.push_back(Feature);
 	}
 
-	//========== Create WallNormalThreadedPinHole_31 ==========
+	//========== Create WallNormalThreadedPinHole_31 壁面普通螺纹销孔==========
 	for (std::vector<Face*>::size_type i = 0; i != SealFace_WallNormalThreadedPinHole_31.size(); i++)
 	{
 		Face *EachFace = SealFace_WallNormalThreadedPinHole_31[i];
@@ -2549,6 +2738,187 @@ void CreateWallMillFeature_31(
 
 		Feature_WallNormalThreadedPinHole_31.push_back(Feature);
 	}
+
+		//========== 三、创建壁面螺纹安装柱孔 ==========
+		for (std::vector<Face*>::size_type i = 0; i != SealFace_WallThreadedMountingBossHole_31.size(); i++)
+		{
+			Face* InWallFace = SealFace_WallThreadedMountingBossHole_31[i];
+
+			if (Get_FullCircle_Num1(InWallFace) < 2)
+			{
+				continue;
+			}
+
+			int typeIW = 0, norm_dirIW = 0;
+			double pointIW[3], dirIW[3], boxIW[6], radiusIW, rad_dataIW;
+			UF_MODL_ask_face_data(InWallFace->Tag(), &typeIW, pointIW, dirIW, boxIW, &radiusIW, &rad_dataIW, &norm_dirIW);
+			std::vector<Edge*> IWEdges = InWallFace->GetEdges();
+
+			if (norm_dirIW != -1 || radiusIW >= 35 || IWEdges.size() >= 20)
+			{
+				continue;
+			}
+
+			std::vector<Face*> InWallAdFaceVector;
+			get_Adjacent_Faces(InWallFace, InWallAdFaceVector);
+
+			std::vector<NXOpen::Face*> PlanerFaceVector_31;
+
+			for (std::vector<Face*>::size_type j = 0; j != InWallAdFaceVector.size(); j++)
+			{
+				Face *AdjFace = InWallAdFaceVector[j];
+				if (AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+				{
+					PlanerFaceVector_31.push_back(AdjFace);
+				}
+			}
+
+			RemoveDplicateFace(PlanerFaceVector_31);
+
+			if (PlanerFaceVector_31.size() != 2)
+			{
+				continue;
+			}
+
+			Face* TopFace = NULL;
+			Face* BottomFace = NULL;
+			Face* OuterCylinderFace = NULL;
+			Face* CircleFace = NULL;
+			int TopFaceCandidateNum_31 = 0;
+
+			for (int p = 0; p < 2; p++)
+			{
+				Face* CandidatePlanerFace = PlanerFaceVector_31[p];
+
+				std::vector<Face*> PlanerAdFaceVector;
+				get_Adjacent_Faces(CandidatePlanerFace, PlanerAdFaceVector);
+
+				int OuterCylinderNum_31 = 0;
+				Face* CandidateOuterCylinderFace = NULL;
+
+				for (std::vector<Face*>::size_type j = 0; j != PlanerAdFaceVector.size(); j++)
+				{
+					Face *CandidateFace = PlanerAdFaceVector[j];
+
+					if (CandidateFace == InWallFace)
+					{
+						continue;
+					}
+
+					if (CandidateFace->SolidFaceType() != Face::FaceTypeCylindrical)
+					{
+						continue;
+					}
+
+					int typeOC = 0, norm_dirOC = 0;
+					double pointOC[3], dirOC[3], boxOC[6], radiusOC, rad_dataOC;
+					UF_MODL_ask_face_data(CandidateFace->Tag(), &typeOC, pointOC, dirOC, boxOC, &radiusOC, &rad_dataOC, &norm_dirOC);
+
+					if (norm_dirOC == 1)
+					{
+						OuterCylinderNum_31++;
+						CandidateOuterCylinderFace = CandidateFace;
+					}
+				}
+
+				if (OuterCylinderNum_31 != 1)
+				{
+					continue;
+				}
+
+				int typeOC2 = 0, norm_dirOC2 = 0;
+				double pointOC2[3], dirOC2[3], boxOC2[6], radiusOC2, rad_dataOC2;
+				UF_MODL_ask_face_data(CandidateOuterCylinderFace->Tag(), &typeOC2, pointOC2, dirOC2, boxOC2, &radiusOC2, &rad_dataOC2, &norm_dirOC2);
+
+				Vector3d InnerDirVector(dirIW[0], dirIW[1], dirIW[2]);
+				Vector3d OuterDirVector(dirOC2[0], dirOC2[1], dirOC2[2]);
+
+				double AxisAngle = get_Angle_Two_vector3d(InnerDirVector, OuterDirVector);
+				AxisAngle = AxisAngle / PI * 180;
+
+				if (!(AxisAngle < 1 || AxisAngle > 179))
+				{
+					continue;
+				}
+
+				Vector3d Delta(pointOC2[0] - pointIW[0], pointOC2[1] - pointIW[1], pointOC2[2] - pointIW[2]);
+				Vector3d Cross(Delta.Y * InnerDirVector.Z - Delta.Z * InnerDirVector.Y,
+				               Delta.Z * InnerDirVector.X - Delta.X * InnerDirVector.Z,
+				               Delta.X * InnerDirVector.Y - Delta.Y * InnerDirVector.X);
+				double DirLength = sqrt(InnerDirVector.X * InnerDirVector.X + InnerDirVector.Y * InnerDirVector.Y + InnerDirVector.Z * InnerDirVector.Z);
+				double CrossLength = sqrt(Cross.X * Cross.X + Cross.Y * Cross.Y + Cross.Z * Cross.Z);
+				double AxisDistance = CrossLength / DirLength;
+
+				if (!(AxisDistance < 0.01))
+				{
+					continue;
+				}
+
+				if (!(radiusOC2 > radiusIW && fabs(radiusOC2 - radiusIW) > 0.01))
+				{
+					continue;
+				}
+
+				std::vector<Face*> OuterCylinderAdFaceVector;
+				get_Adjacent_Faces(CandidateOuterCylinderFace, OuterCylinderAdFaceVector);
+
+				bool HasCircle_31 = false;
+				Face* CandidateCircleFace = NULL;
+
+				for (std::vector<Face*>::size_type j = 0; j != OuterCylinderAdFaceVector.size(); j++)
+				{
+					Face *AdjFace = OuterCylinderAdFaceVector[j];
+					if (AdjFace != CandidatePlanerFace)
+					{
+						Face::FaceType adjType = AdjFace->SolidFaceType();
+						if (adjType == Face::FaceTypeBlending)
+						{
+							HasCircle_31 = true;
+							CandidateCircleFace = AdjFace;
+							break;
+						}
+					}
+				}
+
+				if (!HasCircle_31)
+				{
+					continue;
+				}
+
+				TopFaceCandidateNum_31++;
+				TopFace = CandidatePlanerFace;
+				OuterCylinderFace = CandidateOuterCylinderFace;
+				CircleFace = CandidateCircleFace;
+			}
+
+			if (TopFaceCandidateNum_31 != 1)
+			{
+				continue;
+			}
+
+			if (PlanerFaceVector_31[0] == TopFace)
+			{
+				BottomFace = PlanerFaceVector_31[1];
+			}
+			else
+			{
+				BottomFace = PlanerFaceVector_31[0];
+			}
+
+			if (TopFace == NULL || BottomFace == NULL || TopFace == BottomFace
+				|| OuterCylinderFace == NULL || CircleFace == NULL)
+			{
+				continue;
+			}
+
+			WallThreadedMountingBossHole_31* Feature = new WallThreadedMountingBossHole_31;
+			Feature->TopFaceVector.push_back(TopFace);
+			Feature->InWallVector.push_back(InWallFace);
+			Feature->BottomFaceVector.push_back(BottomFace);
+			Feature->name = NULL;
+
+			Feature_WallThreadedMountingBossHole_31.push_back(Feature);
+		}
 }
 
 //旧代码 识别壁面和筋面的孔

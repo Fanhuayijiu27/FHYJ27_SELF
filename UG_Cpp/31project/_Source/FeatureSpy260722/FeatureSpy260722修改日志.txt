@@ -210,3 +210,19 @@ FeatureSpy260722 修改日志
         导致壁面孔识别从未执行，列表中只显示四类轴向孔
   修复：恢复 NonDirectionCylinderFaceVector_31 声明、WallMillRecognition_31 调用、CreateWallMillFeature_31 调用
   BUILD_SUCCESS，0错误，退出码0
+
+
+[2026-07-29 10:11] 新增壁面螺纹安装柱孔 WallThreadedMountingBossHole_31
+  一、新增文件：
+  1. FeaturePublicClass.h：新增结构体 WallThreadedMountingBossHole_31（TopFace/InWall/BottomFace+name）
+  2. SpyFunctions.h：WallMillRecognition_31 新增第5参数，CreateWallMillFeature_31 新增2参数
+  3. SpyFunctions.cpp：WallMillRecognition_31 新增 Step 7 识别（约180行），CreateWallMillFeature_31 新增创建（约180行）
+  4. FeatureSpy260722.hpp：新增 Feature_WallThreadedMountingBossHole_31 成员 + SetWallThreadedMountingBossHole_31Color 声明
+  5. FeatureSpy260722.cpp：8处UI接入（条件判断/名称定义/分类列表/展开收起/实例展开收起/SetAllFeatureColor/着色函数）
+  二、识别规则：
+  种子面：非轴向内圆柱面。直接邻接收集2个Planar，其中1个邻接恰好1个norm_dir==1的外圆柱，同轴+半径>0.01，外圆柱邻接存在FaceTypeBlending。结构体保存TopFace/InWall/BottomFace，不保存外圆柱和圆角。
+  三、关键发现：
+  1. 面类型区分：Steps 4/5圆角面=SurfaceOfRevolution，Step 7圆角面=FaceTypeBlending。旧注释adjType==5//FaceTypeBlending有误
+  2. 全部直接邻接查找，不穿透blend
+  3. 外圆柱不要求完整圆柱面
+  BUILD_SUCCESS，0错误
