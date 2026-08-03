@@ -701,7 +701,6 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 				Feature_WallNormalThreadedPinHole_31.clear();
 				Feature_WallThreadedMountingBossHole_31.clear();
 				Feature_FlangeCornerHole_31.clear();
-				Feature_FlangeCenterHole_31.clear();
 
 
 
@@ -797,7 +796,7 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 					SealFace_WallThreadedMountingBossHole_31
 				);
 
-				//31 法兰四角孔识别（从壁面剩余圆柱面中识别）
+				// 法兰四角孔识别（从壁面孔剩余面中识别）
 				std::vector<Face*> SealFace_FlangeCornerHole_31;
 				std::vector<Face*> UsedFlangeCylinderFaceVector_31;
 				FlangeCornerHoleRecognition_31(
@@ -808,20 +807,6 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 				CreateFlangeCornerHoleFeature_31(
 					SealFace_FlangeCornerHole_31,
 					Feature_FlangeCornerHole_31
-				);
-
-				//31 法兰中心孔识别（从壁面剩余圆柱面中识别，跳过已用的四角孔面）
-				std::vector<Face*> SealFace_FlangeCenterHole_31;
-				FlangeCenterHoleRecognition_31(
-					LeftSealHole_FaceVector1,
-					UsedFlangeCylinderFaceVector_31,
-					Feature_FlangeCornerHole_31,
-					SealFace_FlangeCenterHole_31,
-					Feature_FlangeCenterHole_31
-				);
-				CreateFlangeCenterHoleFeature_31(
-					SealFace_FlangeCenterHole_31,
-					Feature_FlangeCenterHole_31
 				);
 				CreateDirectionMillFeature_31(
 					_Approach_Normal,
@@ -1505,10 +1490,6 @@ void FeatureSpy260722::ResponseToFeatureList(int iRowIndex, NXString FeatureName
 	NXString FlangeCornerHoleClassNXString = "法兰四角孔类";
 	std::string FlangeCornerHoleClassString(FlangeCornerHoleClassNXString.GetUTF8Text());
 
-		NXString FlangeCenterHoleClassNXString = "法兰中心孔类";
-		std::string FlangeCenterHoleClassString(FlangeCenterHoleClassNXString.GetUTF8Text());
-
-
 
 	NXString DirectionBlindHoleNXString = "轴向无倒角盲孔类";//子分类
 	std::string DirectionBlindHoleString(DirectionBlindHoleNXString.GetUTF8Text());
@@ -1592,10 +1573,6 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 		NXString FlangeCornerHoleNXStringdot = "法兰四角孔.";
 		std::string FlangeCornerHoleStringdot(FlangeCornerHoleNXStringdot.GetUTF8Text());
-
-		NXString FlangeCenterHoleNXStringdot = "法兰中心孔.";
-		std::string FlangeCenterHoleStringdot(FlangeCenterHoleNXStringdot.GetUTF8Text());
-
 
 
 	NXString DirectionBlindHoleNXStringdot = "轴向无倒角盲孔.";//子分类
@@ -4658,12 +4635,6 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 					HoleClassflyList.push_back(FlangeCornerHoleNXString);
 				}
 
-				NXString FlangeCenterHoleNXString = "+ 法兰中心孔类";
-				if (Feature_FlangeCenterHole_31.size()>0)
-				{
-					HoleClassflyList.push_back(FlangeCenterHoleNXString);
-				}
-
 			NXString DirectionNormalHoleNXString = "+ 轴向普通孔类";
 			if (Feature_DirectionNormalHole.size()>0)
 			{
@@ -5911,53 +5882,6 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			}
 		}
 
-
-		//--------------------------------------------法兰中心孔类-----------------------------------------------
-		else if (FeatureNameString.find(FlangeCenterHoleClassString) != std::string::npos)
-		{
-			NXString PlusNXString = "+";
-			std::string PlusString(PlusNXString.GetUTF8Text());
-
-			if (FeatureNameString.find(PlusString) != string::npos)
-			{
-				std::vector<NXString> AddStringList;
-				std::vector<NXString>::iterator iter = listStrings.begin();
-				iter += iRowIndex;
-				*iter = "- 法兰中心孔类";
-				for (std::vector<FlangeCenterHole_31*>::size_type ii = 0; ii != Feature_FlangeCenterHole_31.size(); ii++)
-				{
-					int index = ii + 1;
-					char StringIndex[32] = {0};
-					sprintf(StringIndex, "%d", index);
-					NXString NXStringIndex = StringIndex;
-					NXString HoleSpyResultDisplayString = "  + 法兰中心孔." + NXStringIndex;
-					AddStringList.push_back(HoleSpyResultDisplayString);
-				}
-				iter++;
-				listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
-				SetAllFeatureColor(DefaultColor);
-				SetFlangeCenterHole_31Color(80);
-			}
-			else
-			{
-				std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
-				iter += iRowIndex;
-				*iter = "+ 法兰中心孔类";
-				SetAllFeatureColor(DefaultColor); iter++;
-				while (iter != listStrings.end())
-				{
-					NXString BelongNXString = *iter;
-					std::string BelongString(BelongNXString.GetUTF8Text());
-					if (BelongString.find(Pointstring) != std::string::npos || BelongString.find(ColonString) != std::string::npos)
-					{
-						listStrings.erase(iter);
-						iter = listStrings.begin();
-						iter += iRowIndex + 1;
-					}
-					else break;
-				}
-			}
-		}
 	else if (FeatureNameString.find(WallNormalHoleString) != std::string::npos)//1级  //G
 	{
 		NXString PlusNXString = "+";
@@ -7732,60 +7656,6 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 					std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
 					iter += iRowIndex;
 					*iter = "  + 法兰四角孔." + HoleNumberString;
-					SetAllFeatureColor(DefaultColor);
-					iter++;
-					while (iter != listStrings.end())
-					{
-						NXString BelongNXString = *iter;
-						std::string BelongString(BelongNXString.GetUTF8Text());
-						if (BelongString.find(ColonString) != std::string::npos)
-						{
-							listStrings.erase(iter); iter = listStrings.begin(); iter += iRowIndex + 1;
-						}
-						else break;
-					}
-				}
-			}
-
-				else if (FeatureNameString.find(FlangeCenterHoleStringdot) != std::string::npos)
-			{
-				char str[5];
-				int HoleNumber = to_int(FeatureNameString);
-				selectNumber = HoleNumber;
-				sprintf(str, "%d", HoleNumber);
-				std::string HoleNumberString = str;
-				NXString PlusNXString = "+";
-				std::string PlusString(PlusNXString.GetUTF8Text());
-				if (FeatureNameString.find(PlusString) != string::npos)
-				{
-					std::vector<NXString> AddStringList;
-					std::vector<NXString>::iterator iter = listStrings.begin();
-					iter += iRowIndex;
-					*iter = "  - 法兰中心孔." + HoleNumberString;
-
-					FlangeCenterHole_31* EachFeature = Feature_FlangeCenterHole_31[HoleNumber - 1];
-					char* s_TopFaceVector = new char; sprintf(s_TopFaceVector, "%d", (int)EachFeature->TopFaceVector.size());
-					NXString ns_TopFaceVector = s_TopFaceVector; delete s_TopFaceVector;
-					NXString str_TopFaceVector = "    顶面：" + ns_TopFaceVector + "个";
-					AddStringList.push_back(str_TopFaceVector);
-					char* s_SeedCylinderVector = new char; sprintf(s_SeedCylinderVector, "%d", (int)EachFeature->SeedCylinderVector.size());
-					NXString ns_SeedCylinderVector = s_SeedCylinderVector; delete s_SeedCylinderVector;
-					NXString str_SeedCylinderVector = "    圆柱面：" + ns_SeedCylinderVector + "个";
-					AddStringList.push_back(str_SeedCylinderVector);
-
-					SetAllFeatureColor(DefaultColor);
-					for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
-						UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), 186);
-					for (std::vector<Face*>::size_type j = 0; j != EachFeature->SeedCylinderVector.size(); j++)
-						UF_OBJ_set_color(EachFeature->SeedCylinderVector[j]->Tag(), 103);
-
-					iter++; listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
-				}
-				else
-				{
-					std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
-					iter += iRowIndex;
-					*iter = "  + 法兰中心孔." + HoleNumberString;
 					SetAllFeatureColor(DefaultColor);
 					iter++;
 					while (iter != listStrings.end())
@@ -10114,14 +9984,6 @@ void FeatureSpy260722::SetAllFeatureColor(int i) // 取消高亮的功能
 				for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
 				for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++) { Face* EachFace = EachFeature->InWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
 				for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			}
-
-					//--------------------------------------------法兰中心孔_31颜色---------------------------------------------------------
-			for (std::vector<FlangeCenterHole_31*>::size_type ii = 0; ii != Feature_FlangeCenterHole_31.size(); ii++)
-			{
-				FlangeCenterHole_31* EachFeature = Feature_FlangeCenterHole_31[ii];
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->SeedCylinderVector.size(); j++) { Face* EachFace = EachFeature->SeedCylinderVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
 			}
 
 		//^^^--------------------------------------------31新项目---------------------------------------------------------
@@ -13182,20 +13044,6 @@ void FeatureSpy260722::SetWallNormalThreadedPinHole_31Color(int Color)
 				UF_OBJ_set_color(EachFeature->BottomFaceVector[j]->Tag(), Color);
 		}
 	}
-
-	void FeatureSpy260722::SetFlangeCenterHole_31Color(int Color)
-	{
-		//--------------------------------------------31法兰中心孔颜色---------------------------------------------------------
-		for (std::vector<FlangeCenterHole_31*>::size_type ii = 0; ii != Feature_FlangeCenterHole_31.size(); ii++)
-		{
-			FlangeCenterHole_31* EachFeature = Feature_FlangeCenterHole_31[ii];
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
-				UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), Color);
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->SeedCylinderVector.size(); j++)
-				UF_OBJ_set_color(EachFeature->SeedCylinderVector[j]->Tag(), Color);
-		}
-	}
-
 
 
 
