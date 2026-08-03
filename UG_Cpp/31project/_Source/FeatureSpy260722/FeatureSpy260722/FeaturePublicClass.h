@@ -236,7 +236,30 @@ struct WallThreadedMountingBossHole_31
     std::vector<NXOpen::Face*> InWallVector;
     std::vector<NXOpen::Face*> BottomFaceVector;
     char* name;
+};
+//法兰四角孔
+struct FlangeCornerHole_31
+{
+    std::vector<NXOpen::Face*> TopFaceVector;
+    std::vector<NXOpen::Face*> InWallVector;
+    std::vector<NXOpen::Face*> BottomFaceVector;
+    char* name;
+};
+//法兰中心孔
+struct FlangeCenterHole_31
+{
+    std::vector<NXOpen::Face*> TopFaceVector;
+    std::vector<NXOpen::Face*> SeedCylinderVector;
+    std::vector<NXOpen::Face*> TransitionFaceVector;
+    std::vector<NXOpen::Face*> OuterCylinderVector;
+    std::vector<NXOpen::Face*> MiddlePlanerVector;
+    std::vector<NXOpen::Face*> InnerCylinderVector;
+    std::vector<NXOpen::Face*> FlangePlanerVector;
+    char* name;
 };
+
+
+
 
 //^^^--------------------------------------------31新项目-------------------------------------------------------
 

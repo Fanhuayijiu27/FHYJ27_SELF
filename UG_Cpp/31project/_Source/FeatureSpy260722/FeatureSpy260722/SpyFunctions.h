@@ -99,6 +99,35 @@ DllExport void CreateWallMillFeature_31(
     std::vector<WallNormalThreadedPinHole_31*>& Feature_WallNormalThreadedPinHole_31,
     std::vector<WallThreadedMountingBossHole_31*>& Feature_WallThreadedMountingBossHole_31
 );
+//--------------------------------------------31项目法兰四角孔识别--------------------------------------------
+DllExport void FlangeCornerHoleRecognition_31(
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
+    std::vector<NXOpen::Face*>& SealFace_FlangeCornerHole_31,
+    std::vector<NXOpen::Face*>& UsedFlangeCylinderFaceVector_31
+);
+
+//--------------------------------------------31项目法兰四角孔创建--------------------------------------------
+DllExport void CreateFlangeCornerHoleFeature_31(
+    const std::vector<NXOpen::Face*>& SealFace_FlangeCornerHole_31,
+    std::vector<FlangeCornerHole_31*>& Feature_FlangeCornerHole_31
+);
+
+//--------------------------------------------31项目法兰中心孔识别--------------------------------------------
+DllExport void FlangeCenterHoleRecognition_31(
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
+    std::vector<NXOpen::Face*>& UsedFlangeCylinderFaceVector_31,
+    const std::vector<FlangeCornerHole_31*>& Feature_FlangeCornerHole_31,
+    std::vector<NXOpen::Face*>& SealFace_FlangeCenterHole_31,
+    std::vector<FlangeCenterHole_31*>& Feature_FlangeCenterHole_31
+);
+
+//--------------------------------------------31项目法兰中心孔创建--------------------------------------------
+DllExport void CreateFlangeCenterHoleFeature_31(
+    const std::vector<NXOpen::Face*>& SealFace_FlangeCenterHole_31,
+    std::vector<FlangeCenterHole_31*>& Feature_FlangeCenterHole_31
+);
+
+
 
 
 

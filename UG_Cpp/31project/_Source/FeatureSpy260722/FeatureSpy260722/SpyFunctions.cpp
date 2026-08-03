@@ -3593,6 +3593,953 @@ void BossHoleRecognition1(std::vector<Face*>AllFaces, std::vector<Face*>&LeftSea
 	//UF_unload_library(library_name);
 }
 
+
+//--------------------------------------------31项目法兰四角孔识别--------------------------------------------
+void FlangeCornerHoleRecognition_31(
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
+    std::vector<NXOpen::Face*>& SealFace_FlangeCornerHole_31,
+    std::vector<NXOpen::Face*>& UsedFlangeCylinderFaceVector_31
+)
+{
+    for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
+    {
+        Face *SeedCylinderFace = NonDirectionCylinderFaceVector_31[i];
+
+        if (Is_Face_in_lpFace(SeedCylinderFace, UsedFlangeCylinderFaceVector_31) != -1)
+        {
+            continue;
+        }
+
+        if (SeedCylinderFace->SolidFaceType() != Face::FaceTypeCylindrical)
+        {
+            continue;
+        }
+
+        int type = 0, norm_dir = 0;
+        double point[3], dir[3], box[6], radius, rad_data;
+        UF_MODL_ask_face_data(SeedCylinderFace->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
+
+        if (norm_dir != -1)
+        {
+            continue;
+        }
+
+        if (Get_FullCircle_Num1(SeedCylinderFace) < 2)
+        {
+            continue;
+        }
+
+        std::vector<Edge*> SeedEdges = SeedCylinderFace->GetEdges();
+        if (radius >= 35 || SeedEdges.size() >= 20)
+        {
+            continue;
+        }
+
+        std::vector<Face*> SeedAd_FaceVector;
+        get_Adjacent_Faces(SeedCylinderFace, SeedAd_FaceVector);
+
+        std::vector<Face*> PlanerFaceVector;
+        for (std::vector<Face*>::size_type j = 0; j != SeedAd_FaceVector.size(); j++)
+        {
+            Face *AdjFace = SeedAd_FaceVector[j];
+            if (AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+            {
+                PlanerFaceVector.push_back(AdjFace);
+            }
+        }
+
+        RemoveDplicateFace(PlanerFaceVector);
+
+        if (PlanerFaceVector.size() != 2)
+        {
+            continue;
+        }
+
+        Face *TopFace = NULL;
+        Face *BottomFace = NULL;
+
+        for (int p = 0; p < 2; p++)
+        {
+            Face *TestPlane = PlanerFaceVector[p];
+
+            std::vector<Face*> TestPlaneAd_FaceVector;
+            get_Adjacent_Faces(TestPlane, TestPlaneAd_FaceVector);
+            RemoveDplicateFace(TestPlaneAd_FaceVector);
+
+            std::vector<Face*> FullCircleCylinderVector;
+            for (std::vector<Face*>::size_type j = 0; j != TestPlaneAd_FaceVector.size(); j++)
+            {
+                Face *AdjFace = TestPlaneAd_FaceVector[j];
+
+                if (AdjFace->SolidFaceType() != Face::FaceTypeCylindrical)
+                {
+                    continue;
+                }
+
+                int atype = 0, anorm_dir = 0;
+                double apoint[3], adir[3], abox[6], aradius, arad_data;
+                UF_MODL_ask_face_data(AdjFace->Tag(), &atype, apoint, adir, abox, &aradius, &arad_data, &anorm_dir);
+
+                if (anorm_dir != -1)
+                {
+                    continue;
+                }
+
+                if (Get_FullCircle_Num1(AdjFace) < 2)
+                {
+                    continue;
+                }
+
+                if (fabs(aradius - radius) < 0.01)
+                {
+                    FullCircleCylinderVector.push_back(AdjFace);
+                }
+            }
+
+            RemoveDplicateFace(FullCircleCylinderVector);
+
+            if (FullCircleCylinderVector.size() == 4)
+            {
+                if (Is_Face_in_lpFace(SeedCylinderFace, FullCircleCylinderVector) != -1)
+                {
+                    TopFace = TestPlane;
+                    BottomFace = PlanerFaceVector[1 - p];
+                    break;
+                }
+            }
+        }
+
+        if (TopFace == NULL || BottomFace == NULL)
+        {
+            continue;
+        }
+
+        std::vector<Face*> TopAd_FaceVector;
+        get_Adjacent_Faces(TopFace, TopAd_FaceVector);
+        RemoveDplicateFace(TopAd_FaceVector);
+
+        std::vector<Face*> FourCylinderVector;
+        for (std::vector<Face*>::size_type j = 0; j != TopAd_FaceVector.size(); j++)
+        {
+            Face *AdjFace = TopAd_FaceVector[j];
+
+            if (AdjFace->SolidFaceType() != Face::FaceTypeCylindrical)
+            {
+                continue;
+            }
+
+            int atype = 0, anorm_dir = 0;
+            double apoint[3], adir[3], abox[6], aradius, arad_data;
+            UF_MODL_ask_face_data(AdjFace->Tag(), &atype, apoint, adir, abox, &aradius, &arad_data, &anorm_dir);
+
+            if (anorm_dir != -1 || Get_FullCircle_Num1(AdjFace) < 2)
+            {
+                continue;
+            }
+
+            if (fabs(aradius - radius) < 0.01)
+            {
+                FourCylinderVector.push_back(AdjFace);
+            }
+        }
+
+        RemoveDplicateFace(FourCylinderVector);
+
+        for (std::vector<Face*>::size_type j = 0; j != FourCylinderVector.size(); j++)
+        {
+            UsedFlangeCylinderFaceVector_31.push_back(FourCylinderVector[j]);
+        }
+
+        SealFace_FlangeCornerHole_31.push_back(SeedCylinderFace);
+    }
+}
+
+//--------------------------------------------31项目法兰四角孔创建--------------------------------------------
+void CreateFlangeCornerHoleFeature_31(
+    const std::vector<NXOpen::Face*>& SealFace_FlangeCornerHole_31,
+    std::vector<FlangeCornerHole_31*>& Feature_FlangeCornerHole_31
+)
+{
+    for (std::vector<Face*>::size_type i = 0; i != SealFace_FlangeCornerHole_31.size(); i++)
+    {
+        Face *SeedCylinderFace = SealFace_FlangeCornerHole_31[i];
+
+        int type = 0, norm_dir = 0;
+        double point[3], dir[3], box[6], radius, rad_data;
+        UF_MODL_ask_face_data(SeedCylinderFace->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
+
+        std::vector<Face*> SeedAd_FaceVector;
+        get_Adjacent_Faces(SeedCylinderFace, SeedAd_FaceVector);
+
+        std::vector<Face*> PlanerFaceVector;
+        for (std::vector<Face*>::size_type j = 0; j != SeedAd_FaceVector.size(); j++)
+        {
+            Face *AdjFace = SeedAd_FaceVector[j];
+            if (AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+            {
+                PlanerFaceVector.push_back(AdjFace);
+            }
+        }
+
+        RemoveDplicateFace(PlanerFaceVector);
+
+        if (PlanerFaceVector.size() != 2)
+        {
+            continue;
+        }
+
+        Face *TopFace = NULL;
+        Face *BottomFace = NULL;
+        std::vector<Face*> FourCylinderVector;
+
+        for (int p = 0; p < 2; p++)
+        {
+            Face *TestPlane = PlanerFaceVector[p];
+
+            std::vector<Face*> TestPlaneAd_FaceVector;
+            get_Adjacent_Faces(TestPlane, TestPlaneAd_FaceVector);
+            RemoveDplicateFace(TestPlaneAd_FaceVector);
+
+            std::vector<Face*> FullCircleCylinderVector;
+            for (std::vector<Face*>::size_type j = 0; j != TestPlaneAd_FaceVector.size(); j++)
+            {
+                Face *AdjFace = TestPlaneAd_FaceVector[j];
+
+                if (AdjFace->SolidFaceType() != Face::FaceTypeCylindrical)
+                {
+                    continue;
+                }
+
+                int atype = 0, anorm_dir = 0;
+                double apoint[3], adir[3], abox[6], aradius, arad_data;
+                UF_MODL_ask_face_data(AdjFace->Tag(), &atype, apoint, adir, abox, &aradius, &arad_data, &anorm_dir);
+
+                if (anorm_dir != -1 || Get_FullCircle_Num1(AdjFace) < 2)
+                {
+                    continue;
+                }
+
+                if (fabs(aradius - radius) < 0.01)
+                {
+                    FullCircleCylinderVector.push_back(AdjFace);
+                }
+            }
+
+            RemoveDplicateFace(FullCircleCylinderVector);
+
+            if (FullCircleCylinderVector.size() == 4)
+            {
+                TopFace = TestPlane;
+                BottomFace = PlanerFaceVector[1 - p];
+                FourCylinderVector = FullCircleCylinderVector;
+                break;
+            }
+        }
+
+        if (TopFace == NULL || BottomFace == NULL || FourCylinderVector.size() != 4)
+        {
+            continue;
+        }
+
+        for (std::vector<Face*>::size_type j = 0; j != FourCylinderVector.size(); j++)
+        {
+            FlangeCornerHole_31* Feature = new FlangeCornerHole_31;
+            Feature->TopFaceVector.push_back(TopFace);
+            Feature->InWallVector.push_back(FourCylinderVector[j]);
+            Feature->BottomFaceVector.push_back(BottomFace);
+            Feature->name = NULL;
+
+            Feature_FlangeCornerHole_31.push_back(Feature);
+        }
+    }
+}
+
+
+//--------------------------------------------31项目法兰中心孔识别--------------------------------------------
+void FlangeCenterHoleRecognition_31(
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
+    std::vector<NXOpen::Face*>& UsedFlangeCylinderFaceVector_31,
+    const std::vector<FlangeCornerHole_31*>& Feature_FlangeCornerHole_31,
+    std::vector<NXOpen::Face*>& SealFace_FlangeCenterHole_31,
+    std::vector<FlangeCenterHole_31*>& Feature_FlangeCenterHole_31
+)
+{
+    for (std::vector<Face*>::size_type i = 0; i != NonDirectionCylinderFaceVector_31.size(); i++)
+    {
+        Face *SeedCylinderFace = NonDirectionCylinderFaceVector_31[i];
+
+        // 跳过已被法兰四角孔或中心孔使用的圆柱面
+        if (Is_Face_in_lpFace(SeedCylinderFace, UsedFlangeCylinderFaceVector_31) != -1)
+        {
+            continue;
+        }
+
+        if (SeedCylinderFace->SolidFaceType() != Face::FaceTypeCylindrical)
+        {
+            continue;
+        }
+
+        int type = 0, norm_dir = 0;
+        double point[3], dir[3], box[6], radius, rad_data;
+        UF_MODL_ask_face_data(SeedCylinderFace->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
+
+        if (norm_dir != -1)
+        {
+            continue;
+        }
+
+        if (Get_FullCircle_Num1(SeedCylinderFace) < 2)
+        {
+            continue;
+        }
+
+        std::vector<Edge*> SeedEdges = SeedCylinderFace->GetEdges();
+        if (radius >= 35 || SeedEdges.size() >= 20)
+        {
+            continue;
+        }
+
+        // 获取种子面相邻面，筛选平面候选A
+        std::vector<Face*> SeedAd_FaceVector;
+        get_Adjacent_Faces(SeedCylinderFace, SeedAd_FaceVector);
+        RemoveDplicateFace(SeedAd_FaceVector);
+
+        std::vector<Face*> PlanarCandidatesA;
+        for (std::vector<Face*>::size_type j = 0; j != SeedAd_FaceVector.size(); j++)
+        {
+            Face *AdjFace = SeedAd_FaceVector[j];
+            if (AdjFace->SolidFaceType() == Face::FaceTypePlanar)
+            {
+                PlanarCandidatesA.push_back(AdjFace);
+            }
+        }
+
+        bool bCenterFound = false;
+
+        // 对每个平面候选A尝试三条路径
+        for (std::vector<Face*>::size_type a = 0; a != PlanarCandidatesA.size() && !bCenterFound; a++)
+        {
+            Face *PlaneA = PlanarCandidatesA[a];
+
+            // ========== 路径9-1: seed -> A -> Trans1 -> OuterCyl -> Trans2 -> MiddlePlane -> Trans3 -> InnerCyl -> Trans4 -> FlangePlaneP ==========
+            {
+                // Step 1: A -> Trans1(SurfaceOfRevolution或Conical)
+                std::vector<Face*> Trans1Candidates;
+                {
+                    std::vector<Face*> AdjFaces;
+                    get_Adjacent_Faces(PlaneA, AdjFaces);
+                    RemoveDplicateFace(AdjFaces);
+                    for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                    {
+                        Face *F = AdjFaces[j];
+                        if (F != SeedCylinderFace && (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution || F->SolidFaceType() == Face::FaceTypeConical))
+                        {
+                            Trans1Candidates.push_back(F);
+                        }
+                    }
+                }
+                if (Trans1Candidates.size() == 1)
+                {
+                    Face *Trans1 = Trans1Candidates[0];
+
+                    // Step 2: Trans1 -> OuterCylinder(norm_dir==1)
+                    std::vector<Face*> OuterCylCandidates;
+                    {
+                        std::vector<Face*> AdjFaces;
+                        get_Adjacent_Faces(Trans1, AdjFaces);
+                        RemoveDplicateFace(AdjFaces);
+                        for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                        {
+                            Face *F = AdjFaces[j];
+                            if (F != PlaneA && F->SolidFaceType() == Face::FaceTypeCylindrical)
+                            {
+                                int t = 0, nd = 0; double pt[3], dr[3], bx[6], rd, rdd;
+                                UF_MODL_ask_face_data(F->Tag(), &t, pt, dr, bx, &rd, &rdd, &nd);
+                                if (nd == 1)
+                                {
+                                    // 同轴验证
+                                    Vector3d SeedDir(dir[0], dir[1], dir[2]);
+                                    Vector3d OuterDir(dr[0], dr[1], dr[2]);
+                                    double Angle = get_Angle_Two_vector3d(SeedDir, OuterDir) / PI * 180;
+                                    if (Angle < 1 || Angle > 179)
+                                    {
+                                        Vector3d Delta(pt[0]-point[0], pt[1]-point[1], pt[2]-point[2]);
+                                        Vector3d Cross(Delta.Y*SeedDir.Z-Delta.Z*SeedDir.Y, Delta.Z*SeedDir.X-Delta.X*SeedDir.Z, Delta.X*SeedDir.Y-Delta.Y*SeedDir.X);
+                                        double Dist = sqrt(Cross.X*Cross.X+Cross.Y*Cross.Y+Cross.Z*Cross.Z) / sqrt(SeedDir.X*SeedDir.X+SeedDir.Y*SeedDir.Y+SeedDir.Z*SeedDir.Z);
+                                        if (Dist < 0.01)
+                                            OuterCylCandidates.push_back(F);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (OuterCylCandidates.size() == 1)
+                    {
+                        Face *OuterCyl = OuterCylCandidates[0];
+
+                        // Step 3: OuterCyl -> Trans2
+                        std::vector<Face*> Trans2Candidates;
+                        {
+                            std::vector<Face*> AdjFaces;
+                            get_Adjacent_Faces(OuterCyl, AdjFaces);
+                            RemoveDplicateFace(AdjFaces);
+                            for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                            {
+                                Face *F = AdjFaces[j];
+                                if (F != Trans1 && (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution || F->SolidFaceType() == Face::FaceTypeConical))
+                                    Trans2Candidates.push_back(F);
+                            }
+                        }
+                        if (Trans2Candidates.size() == 1)
+                        {
+                            Face *Trans2 = Trans2Candidates[0];
+
+                            // Step 4: Trans2 -> MiddlePlane
+                            std::vector<Face*> MiddlePlaneCandidates;
+                            {
+                                std::vector<Face*> AdjFaces;
+                                get_Adjacent_Faces(Trans2, AdjFaces);
+                                RemoveDplicateFace(AdjFaces);
+                                for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                                {
+                                    Face *F = AdjFaces[j];
+                                    if (F != OuterCyl && F->SolidFaceType() == Face::FaceTypePlanar)
+                                        MiddlePlaneCandidates.push_back(F);
+                                }
+                            }
+                            if (MiddlePlaneCandidates.size() == 1)
+                            {
+                                Face *MiddlePlane = MiddlePlaneCandidates[0];
+
+                                // Step 5: MiddlePlane -> Trans3
+                                std::vector<Face*> Trans3Candidates;
+                                {
+                                    std::vector<Face*> AdjFaces;
+                                    get_Adjacent_Faces(MiddlePlane, AdjFaces);
+                                    RemoveDplicateFace(AdjFaces);
+                                    for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                                    {
+                                        Face *F = AdjFaces[j];
+                                        if (F != Trans2 && (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution || F->SolidFaceType() == Face::FaceTypeConical))
+                                            Trans3Candidates.push_back(F);
+                                    }
+                                }
+                                if (Trans3Candidates.size() == 1)
+                                {
+                                    Face *Trans3 = Trans3Candidates[0];
+
+                                    // Step 6: Trans3 -> InnerCylinder(norm_dir==-1)
+                                    std::vector<Face*> InnerCylCandidates;
+                                    {
+                                        std::vector<Face*> AdjFaces;
+                                        get_Adjacent_Faces(Trans3, AdjFaces);
+                                        RemoveDplicateFace(AdjFaces);
+                                        for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                                        {
+                                            Face *F = AdjFaces[j];
+                                            if (F != MiddlePlane && F->SolidFaceType() == Face::FaceTypeCylindrical)
+                                            {
+                                                int t = 0, nd = 0; double pt[3], dr[3], bx[6], rd, rdd;
+                                                UF_MODL_ask_face_data(F->Tag(), &t, pt, dr, bx, &rd, &rdd, &nd);
+                                                if (nd == -1)
+                                                {
+                                                    Vector3d SeedDir(dir[0], dir[1], dir[2]);
+                                                    Vector3d InnerDir(dr[0], dr[1], dr[2]);
+                                                    double Angle = get_Angle_Two_vector3d(SeedDir, InnerDir) / PI * 180;
+                                                    if (Angle < 1 || Angle > 179)
+                                                    {
+                                                        Vector3d Delta(pt[0]-point[0], pt[1]-point[1], pt[2]-point[2]);
+                                                        Vector3d Cross(Delta.Y*SeedDir.Z-Delta.Z*SeedDir.Y, Delta.Z*SeedDir.X-Delta.X*SeedDir.Z, Delta.X*SeedDir.Y-Delta.Y*SeedDir.X);
+                                                        double Dist = sqrt(Cross.X*Cross.X+Cross.Y*Cross.Y+Cross.Z*Cross.Z) / sqrt(SeedDir.X*SeedDir.X+SeedDir.Y*SeedDir.Y+SeedDir.Z*SeedDir.Z);
+                                                        if (Dist < 0.01)
+                                                            InnerCylCandidates.push_back(F);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (InnerCylCandidates.size() == 1)
+                                    {
+                                        Face *InnerCyl = InnerCylCandidates[0];
+
+                                        // Step 7: InnerCyl -> Trans4 -> FlangePlaneP
+                                        std::vector<Face*> Trans4Candidates;
+                                        {
+                                            std::vector<Face*> AdjFaces;
+                                            get_Adjacent_Faces(InnerCyl, AdjFaces);
+                                            RemoveDplicateFace(AdjFaces);
+                                            for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                                            {
+                                                Face *F = AdjFaces[j];
+                                                if (F != Trans3 && (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution || F->SolidFaceType() == Face::FaceTypeConical))
+                                                    Trans4Candidates.push_back(F);
+                                            }
+                                        }
+                                        if (Trans4Candidates.size() == 1)
+                                        {
+                                            Face *Trans4 = Trans4Candidates[0];
+
+                                            std::vector<Face*> FlangePlanePCandidates;
+                                            {
+                                                std::vector<Face*> AdjFaces;
+                                                get_Adjacent_Faces(Trans4, AdjFaces);
+                                                RemoveDplicateFace(AdjFaces);
+                                                for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                                                {
+                                                    Face *F = AdjFaces[j];
+                                                    if (F != InnerCyl && F->SolidFaceType() == Face::FaceTypePlanar)
+                                                        FlangePlanePCandidates.push_back(F);
+                                                }
+                                            }
+                                            if (FlangePlanePCandidates.size() == 1)
+                                            {
+                                                Face *FlangePlaneP = FlangePlanePCandidates[0];
+
+                                                // 验证P关联4个四角孔
+                                                std::vector<Face*> P_AdjFaces;
+                                                get_Adjacent_Faces(FlangePlaneP, P_AdjFaces);
+                                                RemoveDplicateFace(P_AdjFaces);
+
+                                                std::vector<Face*> P_CylinderFaces;
+                                                for (std::vector<Face*>::size_type j = 0; j != P_AdjFaces.size(); j++)
+                                                {
+                                                    Face *F = P_AdjFaces[j];
+                                                    if (F->SolidFaceType() == Face::FaceTypeCylindrical)
+                                                    {
+                                                        int t = 0, nd = 0;
+                                                        double pt[3], dr[3], bx[6], rd, rdd;
+                                                        UF_MODL_ask_face_data(F->Tag(), &t, pt, dr, bx, &rd, &rdd, &nd);
+                                                        if (nd == -1 && Get_FullCircle_Num1(F) >= 2)
+                                                            P_CylinderFaces.push_back(F);
+                                                    }
+                                                }
+                                                RemoveDplicateFace(P_CylinderFaces);
+
+                                                if (P_CylinderFaces.size() == 4)
+                                                {
+                                                    int MatchedCount = 0;
+                                                    for (std::vector<Face*>::size_type c = 0; c != P_CylinderFaces.size(); c++)
+                                                    {
+                                                        Face *CylFace = P_CylinderFaces[c];
+                                                        for (std::vector<FlangeCornerHole_31*>::size_type fc = 0; fc != Feature_FlangeCornerHole_31.size(); fc++)
+                                                        {
+                                                            FlangeCornerHole_31* CornerFeature = Feature_FlangeCornerHole_31[fc];
+                                                            if (CornerFeature->TopFaceVector.size() > 0 && CornerFeature->TopFaceVector[0] == FlangePlaneP)
+                                                            {
+                                                                for (std::vector<Face*>::size_type iv = 0; iv != CornerFeature->InWallVector.size(); iv++)
+                                                                {
+                                                                    if (CornerFeature->InWallVector[iv] == CylFace)
+                                                                    {
+                                                                        MatchedCount++;
+                                                                        goto NextCylinderFace;
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                        NextCylinderFace:;
+                                                    }
+
+                                                    if (MatchedCount == 4)
+                                                    {
+                                                        // 路径9-1成功
+                                                        FlangeCenterHole_31* Feature = new FlangeCenterHole_31;
+                                                        Feature->TopFaceVector.push_back(PlaneA);
+                                                        Feature->SeedCylinderVector.push_back(SeedCylinderFace);
+                                                        Feature->TransitionFaceVector.push_back(Trans1);
+                                                        Feature->TransitionFaceVector.push_back(Trans2);
+                                                        Feature->TransitionFaceVector.push_back(Trans3);
+                                                        Feature->TransitionFaceVector.push_back(Trans4);
+                                                        Feature->OuterCylinderVector.push_back(OuterCyl);
+                                                        Feature->MiddlePlanerVector.push_back(MiddlePlane);
+                                                        Feature->InnerCylinderVector.push_back(InnerCyl);
+                                                        Feature->FlangePlanerVector.push_back(FlangePlaneP);
+                                                        Feature->name = NULL;
+
+                                                        // 将所有圆柱面加入UsedFlange
+                                                        UsedFlangeCylinderFaceVector_31.push_back(SeedCylinderFace);
+                                                        UsedFlangeCylinderFaceVector_31.push_back(OuterCyl);
+                                                        UsedFlangeCylinderFaceVector_31.push_back(InnerCyl);
+
+                                                        SealFace_FlangeCenterHole_31.push_back(SeedCylinderFace);
+                                                        bCenterFound = true;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (bCenterFound) continue;
+
+            // ========== 路径9-2: seed -> A -> OuterCyl -> Trans1 -> MiddlePlane -> Trans2 -> InnerCyl -> FlangePlaneP ==========
+            {
+                // Step 1: A -> OuterCylinder(norm_dir==1) 直接
+                std::vector<Face*> OuterCylCandidates;
+                {
+                    std::vector<Face*> AdjFaces;
+                    get_Adjacent_Faces(PlaneA, AdjFaces);
+                    RemoveDplicateFace(AdjFaces);
+                    for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                    {
+                        Face *F = AdjFaces[j];
+                        if (F != SeedCylinderFace && F->SolidFaceType() == Face::FaceTypeCylindrical)
+                        {
+                            int t = 0, nd = 0; double pt[3], dr[3], bx[6], rd, rdd;
+                            UF_MODL_ask_face_data(F->Tag(), &t, pt, dr, bx, &rd, &rdd, &nd);
+                            if (nd == 1)
+                            {
+                                Vector3d SeedDir(dir[0], dir[1], dir[2]);
+                                Vector3d OuterDir(dr[0], dr[1], dr[2]);
+                                double Angle = get_Angle_Two_vector3d(SeedDir, OuterDir) / PI * 180;
+                                if (Angle < 1 || Angle > 179)
+                                {
+                                    Vector3d Delta(pt[0]-point[0], pt[1]-point[1], pt[2]-point[2]);
+                                    Vector3d Cross(Delta.Y*SeedDir.Z-Delta.Z*SeedDir.Y, Delta.Z*SeedDir.X-Delta.X*SeedDir.Z, Delta.X*SeedDir.Y-Delta.Y*SeedDir.X);
+                                    double Dist = sqrt(Cross.X*Cross.X+Cross.Y*Cross.Y+Cross.Z*Cross.Z) / sqrt(SeedDir.X*SeedDir.X+SeedDir.Y*SeedDir.Y+SeedDir.Z*SeedDir.Z);
+                                    if (Dist < 0.01)
+                                        OuterCylCandidates.push_back(F);
+                                }
+                            }
+                        }
+                    }
+                }
+                if (OuterCylCandidates.size() == 1)
+                {
+                    Face *OuterCyl = OuterCylCandidates[0];
+
+                    // Step 2: OuterCyl -> Trans1
+                    std::vector<Face*> Trans1Candidates;
+                    {
+                        std::vector<Face*> AdjFaces;
+                        get_Adjacent_Faces(OuterCyl, AdjFaces);
+                        RemoveDplicateFace(AdjFaces);
+                        for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                        {
+                            Face *F = AdjFaces[j];
+                            if (F != PlaneA && (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution || F->SolidFaceType() == Face::FaceTypeConical))
+                                Trans1Candidates.push_back(F);
+                        }
+                    }
+                    if (Trans1Candidates.size() == 1)
+                    {
+                        Face *Trans1 = Trans1Candidates[0];
+
+                        // Step 3: Trans1 -> MiddlePlane
+                        std::vector<Face*> MiddlePlaneCandidates;
+                        {
+                            std::vector<Face*> AdjFaces;
+                            get_Adjacent_Faces(Trans1, AdjFaces);
+                            RemoveDplicateFace(AdjFaces);
+                            for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                            {
+                                Face *F = AdjFaces[j];
+                                if (F != OuterCyl && F->SolidFaceType() == Face::FaceTypePlanar)
+                                    MiddlePlaneCandidates.push_back(F);
+                            }
+                        }
+                        if (MiddlePlaneCandidates.size() == 1)
+                        {
+                            Face *MiddlePlane = MiddlePlaneCandidates[0];
+
+                            // Step 4: MiddlePlane -> Trans2
+                            std::vector<Face*> Trans2Candidates;
+                            {
+                                std::vector<Face*> AdjFaces;
+                                get_Adjacent_Faces(MiddlePlane, AdjFaces);
+                                RemoveDplicateFace(AdjFaces);
+                                for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                                {
+                                    Face *F = AdjFaces[j];
+                                    if (F != Trans1 && (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution || F->SolidFaceType() == Face::FaceTypeConical))
+                                        Trans2Candidates.push_back(F);
+                                }
+                            }
+                            if (Trans2Candidates.size() == 1)
+                            {
+                                Face *Trans2 = Trans2Candidates[0];
+
+                                // Step 5: Trans2 -> InnerCylinder(norm_dir==-1)
+                                std::vector<Face*> InnerCylCandidates;
+                                {
+                                    std::vector<Face*> AdjFaces;
+                                    get_Adjacent_Faces(Trans2, AdjFaces);
+                                    RemoveDplicateFace(AdjFaces);
+                                    for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                                    {
+                                        Face *F = AdjFaces[j];
+                                        if (F != MiddlePlane && F->SolidFaceType() == Face::FaceTypeCylindrical)
+                                        {
+                                            int t = 0, nd = 0; double pt[3], dr[3], bx[6], rd, rdd;
+                                            UF_MODL_ask_face_data(F->Tag(), &t, pt, dr, bx, &rd, &rdd, &nd);
+                                            if (nd == -1)
+                                            {
+                                                Vector3d SeedDir(dir[0], dir[1], dir[2]);
+                                                Vector3d InnerDir(dr[0], dr[1], dr[2]);
+                                                double Angle = get_Angle_Two_vector3d(SeedDir, InnerDir) / PI * 180;
+                                                if (Angle < 1 || Angle > 179)
+                                                {
+                                                    Vector3d Delta(pt[0]-point[0], pt[1]-point[1], pt[2]-point[2]);
+                                                    Vector3d Cross(Delta.Y*SeedDir.Z-Delta.Z*SeedDir.Y, Delta.Z*SeedDir.X-Delta.X*SeedDir.Z, Delta.X*SeedDir.Y-Delta.Y*SeedDir.X);
+                                                    double Dist = sqrt(Cross.X*Cross.X+Cross.Y*Cross.Y+Cross.Z*Cross.Z) / sqrt(SeedDir.X*SeedDir.X+SeedDir.Y*SeedDir.Y+SeedDir.Z*SeedDir.Z);
+                                                    if (Dist < 0.01)
+                                                        InnerCylCandidates.push_back(F);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (InnerCylCandidates.size() == 1)
+                                {
+                                    Face *InnerCyl = InnerCylCandidates[0];
+
+                                    // Step 6: InnerCyl -> FlangePlaneP 直接
+                                    std::vector<Face*> FlangePlanePCandidates;
+                                    {
+                                        std::vector<Face*> AdjFaces;
+                                        get_Adjacent_Faces(InnerCyl, AdjFaces);
+                                        RemoveDplicateFace(AdjFaces);
+                                        for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                                        {
+                                            Face *F = AdjFaces[j];
+                                            if (F != Trans2 && F->SolidFaceType() == Face::FaceTypePlanar)
+                                                FlangePlanePCandidates.push_back(F);
+                                        }
+                                    }
+                                    if (FlangePlanePCandidates.size() == 1)
+                                    {
+                                        Face *FlangePlaneP = FlangePlanePCandidates[0];
+
+                                        // 验证P关联4个四角孔
+                                        std::vector<Face*> P_AdjFaces;
+                                        get_Adjacent_Faces(FlangePlaneP, P_AdjFaces);
+                                        RemoveDplicateFace(P_AdjFaces);
+
+                                        std::vector<Face*> P_CylinderFaces;
+                                        for (std::vector<Face*>::size_type j = 0; j != P_AdjFaces.size(); j++)
+                                        {
+                                            Face *F = P_AdjFaces[j];
+                                            if (F->SolidFaceType() == Face::FaceTypeCylindrical)
+                                            {
+                                                int t = 0, nd = 0;
+                                                double pt[3], dr[3], bx[6], rd, rdd;
+                                                UF_MODL_ask_face_data(F->Tag(), &t, pt, dr, bx, &rd, &rdd, &nd);
+                                                if (nd == -1 && Get_FullCircle_Num1(F) >= 2)
+                                                    P_CylinderFaces.push_back(F);
+                                            }
+                                        }
+                                        RemoveDplicateFace(P_CylinderFaces);
+
+                                        if (P_CylinderFaces.size() == 4)
+                                        {
+                                            int MatchedCount = 0;
+                                            for (std::vector<Face*>::size_type c = 0; c != P_CylinderFaces.size(); c++)
+                                            {
+                                                Face *CylFace = P_CylinderFaces[c];
+                                                for (std::vector<FlangeCornerHole_31*>::size_type fc = 0; fc != Feature_FlangeCornerHole_31.size(); fc++)
+                                                {
+                                                    FlangeCornerHole_31* CornerFeature = Feature_FlangeCornerHole_31[fc];
+                                                    if (CornerFeature->TopFaceVector.size() > 0 && CornerFeature->TopFaceVector[0] == FlangePlaneP)
+                                                    {
+                                                        for (std::vector<Face*>::size_type iv = 0; iv != CornerFeature->InWallVector.size(); iv++)
+                                                        {
+                                                            if (CornerFeature->InWallVector[iv] == CylFace)
+                                                            {
+                                                                MatchedCount++;
+                                                                goto NextCyl2;
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                NextCyl2:;
+                                            }
+
+                                            if (MatchedCount == 4)
+                                            {
+                                                FlangeCenterHole_31* Feature = new FlangeCenterHole_31;
+                                                Feature->TopFaceVector.push_back(PlaneA);
+                                                Feature->SeedCylinderVector.push_back(SeedCylinderFace);
+                                                Feature->TransitionFaceVector.push_back(Trans1);
+                                                Feature->TransitionFaceVector.push_back(Trans2);
+                                                Feature->OuterCylinderVector.push_back(OuterCyl);
+                                                Feature->MiddlePlanerVector.push_back(MiddlePlane);
+                                                Feature->InnerCylinderVector.push_back(InnerCyl);
+                                                Feature->FlangePlanerVector.push_back(FlangePlaneP);
+                                                Feature->name = NULL;
+
+                                                UsedFlangeCylinderFaceVector_31.push_back(SeedCylinderFace);
+                                                UsedFlangeCylinderFaceVector_31.push_back(OuterCyl);
+                                                UsedFlangeCylinderFaceVector_31.push_back(InnerCyl);
+
+                                                SealFace_FlangeCenterHole_31.push_back(SeedCylinderFace);
+                                                bCenterFound = true;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (bCenterFound) continue;
+
+            // ========== 路径9-3: seed -> A -> Trans1 -> InnerCyl -> FlangePlaneP ==========
+            {
+                // Step 1: A -> Trans1
+                std::vector<Face*> Trans1Candidates;
+                {
+                    std::vector<Face*> AdjFaces;
+                    get_Adjacent_Faces(PlaneA, AdjFaces);
+                    RemoveDplicateFace(AdjFaces);
+                    for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                    {
+                        Face *F = AdjFaces[j];
+                        if (F != SeedCylinderFace && (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution || F->SolidFaceType() == Face::FaceTypeConical))
+                            Trans1Candidates.push_back(F);
+                    }
+                }
+                if (Trans1Candidates.size() == 1)
+                {
+                    Face *Trans1 = Trans1Candidates[0];
+
+                    // Step 2: Trans1 -> InnerCylinder(norm_dir==-1)
+                    std::vector<Face*> InnerCylCandidates;
+                    {
+                        std::vector<Face*> AdjFaces;
+                        get_Adjacent_Faces(Trans1, AdjFaces);
+                        RemoveDplicateFace(AdjFaces);
+                        for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                        {
+                            Face *F = AdjFaces[j];
+                            if (F != PlaneA && F->SolidFaceType() == Face::FaceTypeCylindrical)
+                            {
+                                int t = 0, nd = 0; double pt[3], dr[3], bx[6], rd, rdd;
+                                UF_MODL_ask_face_data(F->Tag(), &t, pt, dr, bx, &rd, &rdd, &nd);
+                                if (nd == -1)
+                                {
+                                    Vector3d SeedDir(dir[0], dir[1], dir[2]);
+                                    Vector3d InnerDir(dr[0], dr[1], dr[2]);
+                                    double Angle = get_Angle_Two_vector3d(SeedDir, InnerDir) / PI * 180;
+                                    if (Angle < 1 || Angle > 179)
+                                    {
+                                        Vector3d Delta(pt[0]-point[0], pt[1]-point[1], pt[2]-point[2]);
+                                        Vector3d Cross(Delta.Y*SeedDir.Z-Delta.Z*SeedDir.Y, Delta.Z*SeedDir.X-Delta.X*SeedDir.Z, Delta.X*SeedDir.Y-Delta.Y*SeedDir.X);
+                                        double Dist = sqrt(Cross.X*Cross.X+Cross.Y*Cross.Y+Cross.Z*Cross.Z) / sqrt(SeedDir.X*SeedDir.X+SeedDir.Y*SeedDir.Y+SeedDir.Z*SeedDir.Z);
+                                        if (Dist < 0.01)
+                                            InnerCylCandidates.push_back(F);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (InnerCylCandidates.size() == 1)
+                    {
+                        Face *InnerCyl = InnerCylCandidates[0];
+
+                        // Step 3: InnerCyl -> FlangePlaneP
+                        std::vector<Face*> FlangePlanePCandidates;
+                        {
+                            std::vector<Face*> AdjFaces;
+                            get_Adjacent_Faces(InnerCyl, AdjFaces);
+                            RemoveDplicateFace(AdjFaces);
+                            for (std::vector<Face*>::size_type j = 0; j != AdjFaces.size(); j++)
+                            {
+                                Face *F = AdjFaces[j];
+                                if (F != Trans1 && F->SolidFaceType() == Face::FaceTypePlanar)
+                                    FlangePlanePCandidates.push_back(F);
+                            }
+                        }
+                        if (FlangePlanePCandidates.size() == 1)
+                        {
+                            Face *FlangePlaneP = FlangePlanePCandidates[0];
+
+                            // 验证P关联4个四角孔
+                            std::vector<Face*> P_AdjFaces;
+                            get_Adjacent_Faces(FlangePlaneP, P_AdjFaces);
+                            RemoveDplicateFace(P_AdjFaces);
+
+                            std::vector<Face*> P_CylinderFaces;
+                            for (std::vector<Face*>::size_type j = 0; j != P_AdjFaces.size(); j++)
+                            {
+                                Face *F = P_AdjFaces[j];
+                                if (F->SolidFaceType() == Face::FaceTypeCylindrical)
+                                {
+                                    int t = 0, nd = 0;
+                                    double pt[3], dr[3], bx[6], rd, rdd;
+                                    UF_MODL_ask_face_data(F->Tag(), &t, pt, dr, bx, &rd, &rdd, &nd);
+                                    if (nd == -1 && Get_FullCircle_Num1(F) >= 2)
+                                        P_CylinderFaces.push_back(F);
+                                }
+                            }
+                            RemoveDplicateFace(P_CylinderFaces);
+
+                            if (P_CylinderFaces.size() == 4)
+                            {
+                                int MatchedCount = 0;
+                                for (std::vector<Face*>::size_type c = 0; c != P_CylinderFaces.size(); c++)
+                                {
+                                    Face *CylFace = P_CylinderFaces[c];
+                                    for (std::vector<FlangeCornerHole_31*>::size_type fc = 0; fc != Feature_FlangeCornerHole_31.size(); fc++)
+                                    {
+                                        FlangeCornerHole_31* CornerFeature = Feature_FlangeCornerHole_31[fc];
+                                        if (CornerFeature->TopFaceVector.size() > 0 && CornerFeature->TopFaceVector[0] == FlangePlaneP)
+                                        {
+                                            for (std::vector<Face*>::size_type iv = 0; iv != CornerFeature->InWallVector.size(); iv++)
+                                            {
+                                                if (CornerFeature->InWallVector[iv] == CylFace)
+                                                {
+                                                    MatchedCount++;
+                                                    goto NextCyl3;
+                                                }
+                                            }
+                                        }
+                                    }
+                                    NextCyl3:;
+                                }
+
+                                if (MatchedCount == 4)
+                                {
+                                    FlangeCenterHole_31* Feature = new FlangeCenterHole_31;
+                                    Feature->TopFaceVector.push_back(PlaneA);
+                                    Feature->SeedCylinderVector.push_back(SeedCylinderFace);
+                                    Feature->TransitionFaceVector.push_back(Trans1);
+                                    Feature->InnerCylinderVector.push_back(InnerCyl);
+                                    Feature->FlangePlanerVector.push_back(FlangePlaneP);
+                                    Feature->name = NULL;
+
+                                    UsedFlangeCylinderFaceVector_31.push_back(SeedCylinderFace);
+                                    UsedFlangeCylinderFaceVector_31.push_back(InnerCyl);
+
+                                    SealFace_FlangeCenterHole_31.push_back(SeedCylinderFace);
+                                    bCenterFound = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+//--------------------------------------------31项目法兰中心孔创建--------------------------------------------
+void CreateFlangeCenterHoleFeature_31(
+    const std::vector<NXOpen::Face*>& SealFace_FlangeCenterHole_31,
+    std::vector<FlangeCenterHole_31*>& Feature_FlangeCenterHole_31
+)
+{
+    // 中心孔特征已在识别阶段创建并保存到 Feature_FlangeCenterHole_31
+    // 此函数保留接口一致性，实际创建在识别函数中完成
+    (void)SealFace_FlangeCenterHole_31;
+    (void)Feature_FlangeCenterHole_31;
+}
+
 void OtherHoleRecognition1(std::vector<Face*>AllFaces, std::vector<NXOpen::Face*>&SealFace_otherHole1,
 						   std::vector<NXOpen::Face*>&SealFace_otherHole2,
 						   std::vector<NXOpen::Face*>&SealFace_otherHole3)//其它孔)

@@ -226,3 +226,40 @@ FeatureSpy260722 修改日志
   2. 全部直接邻接查找，不穿透blend
   3. 外圆柱不要求完整圆柱面
   BUILD_SUCCESS，0错误
+
+
+[2026-08-03 14:26] 新增第8类孔特征“法兰四角孔” FlangeCornerHole_31
+  涉及文件：FeaturePublicClass.h / SpyFunctions.h / SpyFunctions.cpp / FeatureSpy260722.hpp / FeatureSpy260722.cpp
+  修改内容：
+  1. FeaturePublicClass.h：在 WallThreadedMountingBossHole_31 后新增 FlangeCornerHole_31 结构体（TopFaceVector + InWallVector + BottomFaceVector + name）
+  2. SpyFunctions.h：新增 FlangeCornerHoleRecognition_31 / CreateFlangeCornerHoleFeature_31 声明，放在 CreateWallMillFeature_31 之后
+  3. SpyFunctions.cpp：新增两个函数实现（合计约300行），放在 CreateWallMillFeature_31 和 OtherHoleRecognition1 之间
+     - FlangeCornerHoleRecognition_31：从 NonDirectionCylinderFaceVector_31 识别法兰四角孔
+       完整内圆柱面(norm_dir==-1, Get_FullCircle_Num1>=2, radius<35, Edges<20)
+       → 相邻去重后恰好2个平面→ 遍历每个平面的相邻面筛选同半径(fabs<0.01)内圆柱
+       → 恰好4个且种子面在其中→ 顶面A+底面B
+       → 4个圆柱面全部加入 UsedFlangeCylinderFaceVector_31 防重复识别
+       → 种子面作为代表存入 SealFace_FlangeCornerHole_31
+     - CreateFlangeCornerHoleFeature_31：每组4孔创建4个独立 FlangeCornerHole_31 对象
+       每个对象保存同一顶面A+自己圆柱孔面+同一底面B
+  4. FeatureSpy260722.hpp：新增 Feature_FlangeCornerHole_31 成员容器 + SetFlangeCornerHole_31Color 声明
+  5. FeatureSpy260722.cpp：12处修改
+     a. 类名字符串定义：“法兰四角孔类”、“法兰四角孔.”
+     b. clear()：Feature_FlangeCornerHole_31.clear()加入孔类清空区域
+     c. 主流程：DirectionMillRecognition_31 → CreateDirectionMillFeature_31
+        → 新增 FlangeCornerHoleRecognition_31 + CreateFlangeCornerHoleFeature_31
+        → 复制 WallCandidateCylinderFaceVector_31 = NonDirectionCylinderFaceVector_31
+        → RemoveFaceVectorInFaceVector(UsedFlangeCylinderFaceVector_31, WallCandidateCylinderFaceVector_31)
+        → WallMillRecognition_31 使用 WallCandidateCylinderFaceVector_31（而非原始 NonDirection）
+     d. 分类列表：HoleClassflyList 新增“+ 法兰四角孔类”
+     e. 类别展开/折叠：新增 else-if 块，展开时列出所有实例+高亮颜色80，折叠时删除子项
+     f. 实例展开/折叠：新增 else-if 块，展开时显示“顶面：”“圆柱面：”“底面：”+3色高亮（186/103/108）
+     g. SetFlangeCornerHole_31Color：新增函数实现，遍历 TopFace/InWall/BottomFace 设置颜色
+     h. SetAllFeatureColor：加入 FlangeCornerHole_31 的全部面颜色恢复
+  关键设计：
+  - 法兰四角孔识别在 DirectionMillRecognition_31 之后、WallMillRecognition_31 之前执行
+  - 壁面孔使用复制并排除法兰圆柱面后的 WallCandidateCylinderFaceVector_31，不破坏原始 NonDirectionCylinderFaceVector_31
+  - 法兰四角孔不进入壁面孔模块（WallMillRecognition_31 代码完全未动）
+  - 禁用新增辅助函数，全部复用项目已有函数（get_Adjacent_Faces, RemoveDplicateFace, Is_Face_in_lpFace, Get_FullCircle_Num1等）
+  - 所有面类型使用NXOpen枚举名称（Face::FaceTypePlanar, Face::FaceTypeCylindrical等）
+  BUILD_SUCCESS，0错误，425警告（全部为 xml.cpp 预存的 C4267 size_t转换警告）
