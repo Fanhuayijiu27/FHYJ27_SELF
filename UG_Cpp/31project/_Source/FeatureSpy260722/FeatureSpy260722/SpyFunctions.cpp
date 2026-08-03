@@ -3940,7 +3940,8 @@ void FlangeCenterHoleRecognition_31(
                 {
                     Face *F = AdOfA[j];
                     if (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-                        F->SolidFaceType() == Face::FaceTypeConical)
+                        F->SolidFaceType() == Face::FaceTypeConical ||
+                        F->SolidFaceType() == Face::FaceTypeBlending)
                     { Trans1 = F; break; }
                 }
                 if (Trans1 == NULL) goto PATH_9_2;
@@ -3971,7 +3972,8 @@ void FlangeCenterHoleRecognition_31(
                 {
                     Face *F = AdOfOuter[j];
                     if (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-                        F->SolidFaceType() == Face::FaceTypeConical)
+                        F->SolidFaceType() == Face::FaceTypeConical ||
+                        F->SolidFaceType() == Face::FaceTypeBlending)
                     { Trans2 = F; break; }
                 }
                 if (Trans2 == NULL) goto PATH_9_2;
@@ -4000,7 +4002,8 @@ void FlangeCenterHoleRecognition_31(
                 {
                     Face *F = AdOfMid[j];
                     if (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-                        F->SolidFaceType() == Face::FaceTypeConical)
+                        F->SolidFaceType() == Face::FaceTypeConical ||
+                        F->SolidFaceType() == Face::FaceTypeBlending)
                     { Trans3 = F; break; }
                 }
                 if (Trans3 == NULL) goto PATH_9_2;
@@ -4031,7 +4034,8 @@ void FlangeCenterHoleRecognition_31(
                 {
                     Face *F = AdOfInner[j];
                     if (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-                        F->SolidFaceType() == Face::FaceTypeConical)
+                        F->SolidFaceType() == Face::FaceTypeConical ||
+                        F->SolidFaceType() == Face::FaceTypeBlending)
                     { Trans4 = F; break; }
                 }
                 if (Trans4 == NULL) goto PATH_9_2;
@@ -4050,33 +4054,6 @@ void FlangeCenterHoleRecognition_31(
                 }
                 if (FlangePlaneP == NULL) goto PATH_9_2;
 
-                // 同轴验证: SeedCylinder + OuterCyl + InnerCyl
-                {
-                    int st=0,snd=0; double sp[3],sd[3],sb[6],sr,srd;
-                    UF_MODL_ask_face_data(SeedCylinderFace->Tag(),&st,sp,sd,sb,&sr,&srd,&snd);
-                    int ot=0,ond=0; double op[3],od[3],ob[6],ora,ord;
-                    UF_MODL_ask_face_data(OuterCyl->Tag(),&ot,op,od,ob,&ora,&ord,&ond);
-                    int it=0,ind=0; double ip[3],ida[3],ib[6],ira,ird;
-                    UF_MODL_ask_face_data(InnerCyl->Tag(),&it,ip,ida,ib,&ira,&ird,&ind);
-
-                    Vector3d sDV(sd[0],sd[1],sd[2]), oDV(od[0],od[1],od[2]);
-                    double soA = get_Angle_Two_vector3d(sDV,oDV)/PI*180;
-                    if (soA>=1 && soA<=179) goto PATH_9_2;
-                    { Vector3d D(op[0]-sp[0],op[1]-sp[1],op[2]-sp[2]);
-                      Vector3d C(D.Y*sd[0]-D.Z*sd[1],D.Z*sd[0]-D.X*sd[2],D.X*sd[1]-D.Y*sd[0]);
-                      double dL=sqrt(sd[0]*sd[0]+sd[1]*sd[1]+sd[2]*sd[2]);
-                      double cL=sqrt(C.X*C.X+C.Y*C.Y+C.Z*C.Z);
-                      if (cL/dL>=0.01) goto PATH_9_2; }
-
-                    Vector3d iDV(ida[0],ida[1],ida[2]);
-                    double siA = get_Angle_Two_vector3d(sDV,iDV)/PI*180;
-                    if (siA>=1 && siA<=179) goto PATH_9_2;
-                    { Vector3d D(ip[0]-sp[0],ip[1]-sp[1],ip[2]-sp[2]);
-                      Vector3d C(D.Y*sd[0]-D.Z*sd[1],D.Z*sd[0]-D.X*sd[2],D.X*sd[1]-D.Y*sd[0]);
-                      double dL=sqrt(sd[0]*sd[0]+sd[1]*sd[1]+sd[2]*sd[2]);
-                      double cL=sqrt(C.X*C.X+C.Y*C.Y+C.Z*C.Z);
-                      if (cL/dL>=0.01) goto PATH_9_2; }
-                }
 
                 // 平面P验证: 4个法兰四角孔
                 {
@@ -4164,7 +4141,8 @@ void FlangeCenterHoleRecognition_31(
                 {
                     Face *F = AdOfOuter[j];
                     if (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-                        F->SolidFaceType() == Face::FaceTypeConical)
+                        F->SolidFaceType() == Face::FaceTypeConical ||
+                        F->SolidFaceType() == Face::FaceTypeBlending)
                     { Trans1 = F; break; }
                 }
                 if (Trans1 == NULL) goto PATH_9_3;
@@ -4193,7 +4171,8 @@ void FlangeCenterHoleRecognition_31(
                 {
                     Face *F = AdOfMid[j];
                     if (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-                        F->SolidFaceType() == Face::FaceTypeConical)
+                        F->SolidFaceType() == Face::FaceTypeConical ||
+                        F->SolidFaceType() == Face::FaceTypeBlending)
                     { Trans2 = F; break; }
                 }
                 if (Trans2 == NULL) goto PATH_9_3;
@@ -4228,33 +4207,6 @@ void FlangeCenterHoleRecognition_31(
                 }
                 if (FlangePlaneP == NULL) goto PATH_9_3;
 
-                // 同轴验证
-                {
-                    int st=0,snd=0; double sp[3],sd[3],sb[6],sr,srd;
-                    UF_MODL_ask_face_data(SeedCylinderFace->Tag(),&st,sp,sd,sb,&sr,&srd,&snd);
-                    int ot=0,ond=0; double op[3],od[3],ob[6],ora,ord;
-                    UF_MODL_ask_face_data(OuterCyl->Tag(),&ot,op,od,ob,&ora,&ord,&ond);
-                    int it=0,ind=0; double ip[3],ida[3],ib[6],ira,ird;
-                    UF_MODL_ask_face_data(InnerCyl->Tag(),&it,ip,ida,ib,&ira,&ird,&ind);
-
-                    Vector3d sDV(sd[0],sd[1],sd[2]), oDV(od[0],od[1],od[2]);
-                    double soA = get_Angle_Two_vector3d(sDV,oDV)/PI*180;
-                    if (soA>=1 && soA<=179) goto PATH_9_3;
-                    { Vector3d D(op[0]-sp[0],op[1]-sp[1],op[2]-sp[2]);
-                      Vector3d C(D.Y*sd[0]-D.Z*sd[1],D.Z*sd[0]-D.X*sd[2],D.X*sd[1]-D.Y*sd[0]);
-                      double dL=sqrt(sd[0]*sd[0]+sd[1]*sd[1]+sd[2]*sd[2]);
-                      double cL=sqrt(C.X*C.X+C.Y*C.Y+C.Z*C.Z);
-                      if (cL/dL>=0.01) goto PATH_9_3; }
-
-                    Vector3d iDV(ida[0],ida[1],ida[2]);
-                    double siA = get_Angle_Two_vector3d(sDV,iDV)/PI*180;
-                    if (siA>=1 && siA<=179) goto PATH_9_3;
-                    { Vector3d D(ip[0]-sp[0],ip[1]-sp[1],ip[2]-sp[2]);
-                      Vector3d C(D.Y*sd[0]-D.Z*sd[1],D.Z*sd[0]-D.X*sd[2],D.X*sd[1]-D.Y*sd[0]);
-                      double dL=sqrt(sd[0]*sd[0]+sd[1]*sd[1]+sd[2]*sd[2]);
-                      double cL=sqrt(C.X*C.X+C.Y*C.Y+C.Z*C.Z);
-                      if (cL/dL>=0.01) goto PATH_9_3; }
-                }
 
                 // 平面P验证
                 {
@@ -4324,7 +4276,8 @@ void FlangeCenterHoleRecognition_31(
                 {
                     Face *F = AdOfA[j];
                     if (F->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-                        F->SolidFaceType() == Face::FaceTypeConical)
+                        F->SolidFaceType() == Face::FaceTypeConical ||
+                        F->SolidFaceType() == Face::FaceTypeBlending)
                     { Trans = F; break; }
                 }
                 if (Trans == NULL) continue;
@@ -4359,22 +4312,6 @@ void FlangeCenterHoleRecognition_31(
                 }
                 if (FlangePlaneP == NULL) continue;
 
-                // 同轴验证: SeedCylinder + InnerCyl
-                {
-                    int st=0,snd=0; double sp[3],sd[3],sb[6],sr,srd;
-                    UF_MODL_ask_face_data(SeedCylinderFace->Tag(),&st,sp,sd,sb,&sr,&srd,&snd);
-                    int it=0,ind=0; double ip[3],ida[3],ib[6],ira,ird;
-                    UF_MODL_ask_face_data(InnerCyl->Tag(),&it,ip,ida,ib,&ira,&ird,&ind);
-
-                    Vector3d sDV(sd[0],sd[1],sd[2]), iDV(ida[0],ida[1],ida[2]);
-                    double siA = get_Angle_Two_vector3d(sDV,iDV)/PI*180;
-                    if (siA>=1 && siA<=179) continue;
-                    { Vector3d D(ip[0]-sp[0],ip[1]-sp[1],ip[2]-sp[2]);
-                      Vector3d C(D.Y*sd[0]-D.Z*sd[1],D.Z*sd[0]-D.X*sd[2],D.X*sd[1]-D.Y*sd[0]);
-                      double dL=sqrt(sd[0]*sd[0]+sd[1]*sd[1]+sd[2]*sd[2]);
-                      double cL=sqrt(C.X*C.X+C.Y*C.Y+C.Z*C.Z);
-                      if (cL/dL>=0.01) continue; }
-                }
 
                 // 平面P验证
                 {
