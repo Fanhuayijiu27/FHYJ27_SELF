@@ -245,6 +245,33 @@ struct FlangeCornerHole_31
     std::vector<NXOpen::Face*> BottomFaceVector;
     char* name;
 };
+//法兰中心孔
+struct FlangeCenterHole_31
+{
+    //中心孔顶部端面A
+    std::vector<NXOpen::Face*> TopFaceVector;
+
+    //被选为中心孔的种子圆柱面
+    std::vector<NXOpen::Face*> SeedCylinderVector;
+
+    //路径中的回转圆柱或圆锥斜侧面
+    std::vector<NXOpen::Face*> TransitionFaceVector;
+
+    //路径中的外侧圆柱面
+    std::vector<NXOpen::Face*> OuterCylinderVector;
+
+    //路径中的中间平面
+    std::vector<NXOpen::Face*> MiddlePlanerVector;
+
+    //路径中的内侧圆柱面
+    std::vector<NXOpen::Face*> InnerCylinderVector;
+
+    //与四个法兰四角孔共享的法兰平面P
+    std::vector<NXOpen::Face*> FlangePlanerVector;
+
+    char* name;
+};
+
 
 
 

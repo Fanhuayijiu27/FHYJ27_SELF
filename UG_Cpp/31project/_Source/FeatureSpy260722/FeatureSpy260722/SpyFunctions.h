@@ -111,6 +111,14 @@ DllExport void CreateFlangeCornerHoleFeature_31(
     const std::vector<NXOpen::Face*>& SealFace_FlangeCornerHole_31,
     std::vector<FlangeCornerHole_31*>& Feature_FlangeCornerHole_31
 );
+//--------------------------------------------31项目法兰中心孔识别及创建--------------------------------------------
+DllExport void FlangeCenterHoleRecognition_31(
+    const std::vector<NXOpen::Face*>& LeftSealHole_FaceVector1,
+    const std::vector<FlangeCornerHole_31*>& Feature_FlangeCornerHole_31,
+    std::vector<NXOpen::Face*>& UsedFlangeCylinderFaceVector_31,
+    std::vector<FlangeCenterHole_31*>& Feature_FlangeCenterHole_31
+);
+
 
 
 
