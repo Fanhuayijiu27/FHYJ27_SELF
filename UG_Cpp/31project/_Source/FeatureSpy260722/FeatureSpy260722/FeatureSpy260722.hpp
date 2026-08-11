@@ -142,6 +142,7 @@ public:
 	void SetWallThreadedMountingBossHole_31Color(int Color);
 	void SetFlangeCornerHole_31Color(int Color);
 	void SetFlangeCenterHole_31Color(int Color);
+	void SetRectangleNormalBoss_31Color(int Color);
 
 	void SetWallNormalHoleColor(int Color);
 	void SetWallCircleCombineHoleColor(int Color);
@@ -242,6 +243,9 @@ public:
 	std::vector<WallThreadedMountingBossHole_31*>Feature_WallThreadedMountingBossHole_31;
 	std::vector<FlangeCornerHole_31*>Feature_FlangeCornerHole_31;
 	std::vector<FlangeCenterHole_31*>Feature_FlangeCenterHole_31;
+
+		std::vector<NXOpen::Face*>BossCandidatePlanerFaces_31;
+	std::vector<RectangleNormalBoss_31*>Feature_RectangleNormalBoss_31;
 
 
 	//^^^------------------------------------------------------31新项目模型孔特征--------------------------------------------------------

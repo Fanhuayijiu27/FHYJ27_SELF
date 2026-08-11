@@ -7486,3 +7486,89 @@ void CreateHookFaceRibFeature(std::vector<Face*>SealFace_HookFaceRib, std::vecto
 	}
 
 }
+
+
+//---------------------------------31矩形普通凸台识别---------------------------------
+void RectangleNormalBossRecognitionAndCreate_31(
+    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
+    std::vector<RectangleNormalBoss_31*>& Feature_RectangleNormalBoss_31)
+{
+    for (std::vector<NXOpen::Face*>::size_type i = 0; i != BossCandidatePlanerFaces_31.size(); i++)
+    {
+        NXOpen::Face* SeedFace = BossCandidatePlanerFaces_31[i];
+        if (SeedFace->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+        {
+            continue;
+        }
+
+        std::vector<NXOpen::Face*> AdjacentFaces;
+        get_External_Adjacent_Faces(SeedFace, AdjacentFaces);
+
+        if (AdjacentFaces.size() != 4)
+        {
+            continue;
+        }
+
+        bool AllPlanar = true;
+        for (std::vector<NXOpen::Face*>::size_type j = 0; j != AdjacentFaces.size(); j++)
+        {
+            if (AdjacentFaces[j]->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+            {
+                AllPlanar = false;
+                break;
+            }
+        }
+
+        if (AllPlanar)
+        {
+            // 31新增加：邻面必须为4边四边形，且两两之间要么平行要么垂直
+            std::vector<NXOpen::Vector3d> AdjacentNormals_31;
+            bool AllFourSided_31 = true;
+            for (std::vector<NXOpen::Face*>::size_type j = 0; j != AdjacentFaces.size(); j++)
+            {
+                std::vector<NXOpen::Edge*> Edges_31 = AdjacentFaces[j]->GetEdges();
+                if (Edges_31.size() < 4)
+                {
+                    AllFourSided_31 = false;
+                    break;
+                }
+                NXOpen::Vector3d Normal_31;
+                get_MainNormal_fr_plane(AdjacentFaces[j], Normal_31);
+                AdjacentNormals_31.push_back(Normal_31);
+            }
+
+            if (!AllFourSided_31)
+            {
+                continue;
+            }
+
+            const double AngleTolerance_31 = 2.0;
+            bool RectangularLayout_31 = true;
+            for (int a = 0; a < 4 && RectangularLayout_31; a++)
+            {
+                for (int b = a + 1; b < 4; b++)
+                {
+                                        double Angle_31 = get_Angle_Two_vector3d(AdjacentNormals_31[a], AdjacentNormals_31[b]) * 180.0 / PI;
+                    bool IsParallel_31 = (std::abs(Angle_31) < AngleTolerance_31 || std::abs(Angle_31 - 180.0) < AngleTolerance_31);
+                    bool IsVertical_31 = (std::abs(Angle_31 - 90.0) < AngleTolerance_31);
+                    if (!IsParallel_31 && !IsVertical_31)
+                    {
+                        RectangularLayout_31 = false;
+                        break;
+                    }
+                }
+            }
+
+            if (RectangularLayout_31)
+            {
+                RectangleNormalBoss_31* Feature = new RectangleNormalBoss_31;
+                Feature->TopFaceVector.push_back(SeedFace);
+                for (std::vector<NXOpen::Face*>::size_type j = 0; j != AdjacentFaces.size(); j++)
+                {
+                    Feature->SideFaceVector.push_back(AdjacentFaces[j]);
+                }
+                Feature_RectangleNormalBoss_31.push_back(Feature);
+            }
+        }
+    }
+}

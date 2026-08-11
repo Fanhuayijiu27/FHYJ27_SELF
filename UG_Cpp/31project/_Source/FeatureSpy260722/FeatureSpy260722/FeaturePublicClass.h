@@ -236,7 +236,8 @@ struct WallThreadedMountingBossHole_31
     std::vector<NXOpen::Face*> InWallVector;
     std::vector<NXOpen::Face*> BottomFaceVector;
     char* name;
-};
+};
+
 //法兰四角孔
 struct FlangeCornerHole_31
 {
@@ -265,6 +266,14 @@ struct FlangeCenterHole_31
     //与四个法兰四角孔关联的法兰平面P
     std::vector<NXOpen::Face*> FlangePlanerVector;
     char* name;
+};
+
+
+//矩形普通凸台_31
+struct RectangleNormalBoss_31
+{
+    std::vector<NXOpen::Face*> TopFaceVector;   //顶面
+    std::vector<NXOpen::Face*> SideFaceVector;  //侧壁平面(4个)
 };
 
 

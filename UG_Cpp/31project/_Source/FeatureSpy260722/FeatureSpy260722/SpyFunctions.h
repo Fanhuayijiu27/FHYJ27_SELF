@@ -127,6 +127,12 @@ DllExport void CreateFlangeCenterHoleFeature_31(
     std::vector<FlangeCenterHole_31*>& Feature_FlangeCenterHole_31
 );
 
+//--------------------------------------------31矩形普通凸台识别--------------------------------------------
+DllExport void RectangleNormalBossRecognitionAndCreate_31(
+    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
+    std::vector<RectangleNormalBoss_31*>& Feature_RectangleNormalBoss_31
+);
+
 
 
 
