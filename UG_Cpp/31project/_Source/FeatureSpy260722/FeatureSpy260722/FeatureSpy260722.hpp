@@ -241,7 +241,7 @@ public:
 	std::vector<WallNormalThreadedPinHole_31*>Feature_WallNormalThreadedPinHole_31;
 	std::vector<WallThreadedMountingBossHole_31*>Feature_WallThreadedMountingBossHole_31;
 	std::vector<FlangeCornerHole_31*>Feature_FlangeCornerHole_31;
-	std::vector<FlangeCenterHole_31*> Feature_FlangeCenterHole_31;
+	std::vector<FlangeCenterHole_31*>Feature_FlangeCenterHole_31;
 
 
 	//^^^------------------------------------------------------31新项目模型孔特征--------------------------------------------------------

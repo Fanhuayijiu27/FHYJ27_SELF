@@ -242,3 +242,24 @@ FeatureSpy260722 修改日志
   问题：4个孔共用种子面的另一邻面作为底面
   修复：每个圆柱面各自查找自己独有的对侧平面（排除TopFace）
   BUILD_SUCCESS
+
+[2026-08-11 14:30] 新增第9类孔特征“法兰中心孔”并完成识别流程整理
+  涉及文件：FeaturePublicClass.h / SpyFunctions.h / SpyFunctions.cpp / FeatureSpy260722.hpp / FeatureSpy260722.cpp / 所有特征命名.txt
+  一、法兰中心孔 FlangeCenterHole_31：
+  1. 新增9-1、9-2、9-3三条拓扑路径，从法兰平面P反向搜索中心孔种子面。
+  2. 平面P必须正好对应4个已识别法兰四角孔，且4个四角孔共用该顶面P。
+  3. 过渡面按实际模型使用 FaceTypeSurfaceOfRevolution 或 FaceTypeConical，不使用 FaceTypeBlending。
+  4. 每层相邻面均去重；每个法兰平面P最终必须正好得到一个唯一中心孔种子面。
+  5. 删除路径内外圆柱面与种子圆柱面的平行、反向平行及同轴限制。
+  6. 不再使用 full>=2 作为中心孔完整圆柱面的唯一判断；优先使用 Get_FullCircle_Num1>=1，必要时使用UV闭合范围补充判断。
+  7. FlangeCenterHole_31完整保存：顶面、种子圆柱面、过渡面组、外圆柱面、中间平面、内圆柱面、法兰平面P。
+  8. FlangeCenterHoleRecognition_31只负责识别并保存中间结果；新增 CreateFlangeCenterHoleFeature_31负责创建最终特征对象，主流程显式依次调用。
+  二、第6类壁面普通螺纹销孔校验统一：
+  1. 识别阶段和创建阶段共用 GetWallNormalThreadedPinHoleFaces_31，消除“识别3个、创建2个”的规则不一致。
+  2. 新增顶面、中间平面、底面法向同向条件，最终第5类识别1个、第6类识别2个，法兰中心孔识别3个。
+  3. 删除第6类与第9类之间的冲突补偿、中心孔找回及相关特殊排除逻辑，保持按数字顺序识别。
+  三、代码整理：
+  1. 删除 FC31、WALL5、WALL6 等调试日志和临时高亮代码，保留正常列表展开与着色。
+  2. SpyFunctions.cpp旧中文注释从干净旧项目恢复；31项目新增区域按实际逻辑重写中文注释。
+  3. SpyFunctions.cpp恢复为GBK编码，替代字符及“锟”类乱码数量均为0；同时恢复16处受损中文提示字符串。
+  BUILD_SUCCESS，0错误。
