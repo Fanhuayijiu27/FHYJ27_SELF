@@ -38,6 +38,9 @@
 using namespace NXOpen;
 using namespace NXOpen::BlockStyler;
 
+
+
+
 //------------------------------------------------------------------------------
 // Initialize static variables
 //------------------------------------------------------------------------------
@@ -364,8 +367,11 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 			DefaultColor = GetDefaultColor();
 			if (num_FaceList == 1)
 			{
-				get_MainNormal_fr_plane(Begin_Face, _Approach_Normal);//得到平面法矢
-				NormalizeVector(_Approach_Normal);
+				if (Begin_Face->SolidFaceType() == NXOpen::Face::FaceTypePlanar)
+				{
+					get_MainNormal_fr_plane(Begin_Face, _Approach_Normal);//得到平面法矢
+					NormalizeVector(_Approach_Normal);
+				}
 				AllFaces = pFaceList;
 				/*try
 				{
@@ -628,6 +634,8 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 			{
 
 					Feature_RectangleNormalBoss_31.clear();
+					Feature_RectangleCircleDoubleLayerBoss_31.clear();
+					Feature_HangingBoss_31.clear();
 
 					//================= Step1: boss候选平面准备 =================
 					BossCandidatePlanerFaces_31.clear();
@@ -726,10 +734,38 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 					RemoveFaceVectorInFaceVector(HoleOccupiedPlanerFaces_31, BossCandidatePlanerFaces_31);
 
 				// ================= Step2: 矩形普通凸台_31识别 =================
-				RectangleNormalBossRecognitionAndCreate_31(
-					BossCandidatePlanerFaces_31,
-					Feature_RectangleNormalBoss_31
-				);
+					std::vector<RectangleNormalBoss_31*> TempRectBoss_31;
+					RectangleNormalBossRecognition_31(
+						BossCandidatePlanerFaces_31,
+						TempRectBoss_31
+					);
+
+					// ================= Step3: 矩形普通凸台_31创建 =================
+					CreateRectangleNormalBossFeature_31(
+						TempRectBoss_31,
+						Feature_RectangleNormalBoss_31
+					);
+
+
+					// ================= Step4: 矩形倒圆角阶梯凸台_31识别 =================
+					std::vector<RectangleCircleDoubleLayerBoss_31*> TempRectangleCircleDoubleLayerBoss_31;
+					RectangleCircleDoubleLayerBossRecognition_31(
+						BossCandidatePlanerFaces_31,
+						TempRectangleCircleDoubleLayerBoss_31
+					);
+
+					// ================= Step5: 矩形倒圆角阶梯凸台_31创建 =================
+					CreateRectangleCircleDoubleLayerBossFeature_31(
+						TempRectangleCircleDoubleLayerBoss_31,
+						Feature_RectangleCircleDoubleLayerBoss_31
+					);
+
+					// ================= Step6: 吊挂凸台_31识别 =================
+					std::vector<HangingBoss_31*> TempHangingBoss_31;
+					HangingBossRecognition_31(BossCandidatePlanerFaces_31, TempHangingBoss_31);
+
+					// ================= Step7: 吊挂凸台_31创建 =================
+					CreateHangingBossFeature_31(TempHangingBoss_31, Feature_HangingBoss_31);
 
 								// /*uc1601("凸台", 1);*/
 				// SealFace_NormalBoss.clear();
@@ -747,6 +783,31 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 			}
 			else if (strEnum1 == "下陷")
 			{
+				// ================= 普通环形下陷_31识别与创建 =================
+				Feature_NormalAnnularSubsidence_31.clear();
+				std::vector<std::vector<NXOpen::Face*> > SealFace_NormalAnnularSubsidence_31;
+				NormalAnnularSubsidenceRecognition_31(AllFaces, SealFace_NormalAnnularSubsidence_31);
+				CreateNormalAnnularSubsidenceFeature_31(SealFace_NormalAnnularSubsidence_31,
+					Feature_NormalAnnularSubsidence_31);
+
+				// ================= 底部倒圆角环形下陷_31识别与创建 =================
+				Feature_BottomFilletAnnularSubsidence_31.clear();
+				std::vector<std::vector<NXOpen::Face*> > SealFace_BottomFilletAnnularSubsidence_31;
+				BottomFilletAnnularSubsidenceRecognition_31(AllFaces,
+					SealFace_BottomFilletAnnularSubsidence_31);
+				CreateBottomFilletAnnularSubsidenceFeature_31(
+					SealFace_BottomFilletAnnularSubsidence_31,
+					Feature_BottomFilletAnnularSubsidence_31);
+
+				// ================= 上下倒圆角环形下陷_31识别与创建 =================
+				Feature_UpBottomFilletAnnularSubsidence_31.clear();
+				std::vector<std::vector<NXOpen::Face*> > SealFace_UpBottomFilletAnnularSubsidence_31;
+				UpBottomFilletAnnularSubsidenceRecognition_31(AllFaces,
+					SealFace_UpBottomFilletAnnularSubsidence_31);
+				CreateUpBottomFilletAnnularSubsidenceFeature_31(
+					SealFace_UpBottomFilletAnnularSubsidence_31,
+					Feature_UpBottomFilletAnnularSubsidence_31);
+
 				// /*uc1601("槽", 1);*/
 				// //弧形槽
 				// SealFace_CircularGroove0.clear();
@@ -807,7 +868,6 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 				Feature_WallThreadedMountingBossHole_31.clear();
 				Feature_FlangeCornerHole_31.clear();
 				Feature_FlangeCenterHole_31.clear();
-
 
 
 
@@ -949,7 +1009,7 @@ int FeatureSpy260722::update_cb(NXOpen::BlockStyler::UIBlock* block)
 					Feature_WallNormalThreadedPinHole_31,
 					Feature_WallThreadedMountingBossHole_31
 				);
-std::vector<NXOpen::Face *>LeftSealHole_FaceVector2;
+				std::vector<NXOpen::Face *>LeftSealHole_FaceVector2;
 
 				
 				// /*int IsOrdering = DifineDialogBox("是否孔的进行种子面排序");
@@ -1416,12 +1476,7 @@ void FeatureSpy260722::FeatureSpyResultDisplay()
 	FeatureSpyResultDisplayStringList.push_back(FeatureSpyResultDisplayString);
 	}*/
 	/*Feature_NormalBoss,Feature_NoSideBoss,Feature_DoubleLayerBoss*/
-	if (Feature_NormalBoss.size()>0 || Feature_NoSideBoss.size()>0 || Feature_DoubleLayerBoss.size()>0 || Feature_RectangleNormalBoss_31.size()>0)
-	{
-		NXString FeatureSpyResultDisplayString = "+ 凸台: ";//凸台后有空格
 
-		FeatureSpyResultDisplayStringList.push_back(FeatureSpyResultDisplayString);
-	}
 
 	/*if (RibSpyResult.size() > 0)
 	{
@@ -1458,6 +1513,13 @@ void FeatureSpy260722::FeatureSpyResultDisplay()
 	Feature_BossManyLayerHole.size() > 0 || Feature_BossOutsideWideCombineHole.size() > 0 ||
 	Feature_BossInsideWideCombineHole.size() > 0 || Feature_BossMidCricleCombineHole.size() > 0 ||
 	Feature_BossNormalBlindHole.size() > 0 || Feature_BossRightBlindHole.size() > 0)*/
+	if (Feature_NormalBoss.size()>0 || Feature_NoSideBoss.size()>0 || Feature_DoubleLayerBoss.size()>0 || Feature_RectangleNormalBoss_31.size()>0 || Feature_RectangleCircleDoubleLayerBoss_31.size()>0 || Feature_HangingBoss_31.size()>0)
+	{
+		NXString FeatureSpyResultDisplayString = "+ 凸台: ";//凸台后有空格
+
+		FeatureSpyResultDisplayStringList.push_back(FeatureSpyResultDisplayString);
+	}
+
 	if (Feature_DirectionNormalHole.size() > 0 || Feature_DirectionRightHole.size() > 0 || Feature_DirectionBlindHole.size() > 0 || Feature_DirectionStepThroughHole_31.size() > 0 || Feature_DirectionLongRoundThroughHole_31.size() > 0 || Feature_DirectionBlindHole_31.size() > 0 || Feature_DirectionRoundBottomBlindHole_31.size() > 0 || Feature_WallOneRightOneCircleThreadedPinHole_31.size() > 0 || Feature_WallNormalThreadedPinHole_31.size() > 0 || Feature_WallThreadedMountingBossHole_31.size() > 0 || Feature_FlangeCornerHole_31.size() > 0 || Feature_FlangeCenterHole_31.size() > 0 || Feature_WallNormalHole.size() > 0 ||
 		Feature_WallCircleCombineHole.size() > 0 || Feature_RibCombineHole.size() > 0 ||
 		Feature_BossNormalHole.size() > 0 || Feature_BossOneRightHole.size() > 0 ||
@@ -1474,12 +1536,18 @@ void FeatureSpy260722::FeatureSpyResultDisplay()
 	}
 
 	if (Feature_CircularGroove0.size()>0 || Feature_CircularGroove1.size()>0 || Feature_SubsidenceGroove.size()>0 ||
-		Feature_PassGroove.size()>0 || Feature_PlanerBlindGroove.size()>0)
+		Feature_PassGroove.size()>0 || Feature_PlanerBlindGroove.size()>0 ||
+		Feature_NormalAnnularSubsidence_31.size()>0 ||
+		Feature_BottomFilletAnnularSubsidence_31.size()>0 ||
+		Feature_UpBottomFilletAnnularSubsidence_31.size()>0)
 	{
-		NXString FeatureSpyResultDisplayString = "+ 槽: ";//槽后有空格
+		NXString FeatureSpyResultDisplayString = "+ 下陷: ";//下陷后有空格
 
 		FeatureSpyResultDisplayStringList.push_back(FeatureSpyResultDisplayString);
 	}
+
+
+
 
 	//----------------------筋特征-----------20230208-mql
 	if (Feature_NoLimitRib.size()>0 || Feature_BossLimitRib.size()>0 || Feature_SideLimitRib.size()>0 || Feature_DirectionRib.size()>0 || Feature_HookFaceRib.size()>0)
@@ -1583,6 +1651,8 @@ void FeatureSpy260722::ResponseToFeatureList(int iRowIndex, NXString FeatureName
 	NXString DirectionRightHoleNXString = "轴向单侧斜角通孔类";//子分类
 	std::string DirectionRightHoleString(DirectionRightHoleNXString.GetUTF8Text());
 
+	//-----------------------------     31新项目   -----------------------------------
+	
 	NXString DirectionStepThroughHole_31NXString = "轴向阶梯通孔类";
 	std::string DirectionStepThroughHole_31String(DirectionStepThroughHole_31NXString.GetUTF8Text());
 
@@ -1595,29 +1665,44 @@ void FeatureSpy260722::ResponseToFeatureList(int iRowIndex, NXString FeatureName
 	NXString DirectionRoundBottomBlindHole_31NXString = "轴向倒圆角盲孔类";
 	std::string DirectionRoundBottomBlindHole_31String(DirectionRoundBottomBlindHole_31NXString.GetUTF8Text());
 
+	NXString WallOneRightOneCircleThreadedPinHole_31ClassNXString = "壁面倒角螺纹销孔类";
 
-	NXString WallOneRightOneCircleThreadedPinHoleClassNXString = "壁面倒角螺纹销孔类";
+	std::string WallOneRightOneCircleThreadedPinHole_31ClassString(WallOneRightOneCircleThreadedPinHole_31ClassNXString.GetUTF8Text());
 
-	std::string WallOneRightOneCircleThreadedPinHoleClassString(WallOneRightOneCircleThreadedPinHoleClassNXString.GetUTF8Text());
-
-
-	NXString WallNormalThreadedPinHoleClassNXString = "壁面普通螺纹销孔类";
+	NXString WallNormalThreadedPinHole_31ClassNXString = "壁面普通螺纹销孔类";
 	
-	std::string WallNormalThreadedPinHoleClassString(WallNormalThreadedPinHoleClassNXString.GetUTF8Text());
+	std::string WallNormalThreadedPinHole_31ClassString(WallNormalThreadedPinHole_31ClassNXString.GetUTF8Text());
 
-	NXString WallThreadedMountingBossHoleClassNXString = "壁面螺纹安装柱孔类";
+	NXString WallThreadedMountingBossHole_31ClassNXString = "壁面螺纹安装柱孔类";
 
-	std::string WallThreadedMountingBossHoleClassString(WallThreadedMountingBossHoleClassNXString.GetUTF8Text());
+	std::string WallThreadedMountingBossHole_31ClassString(WallThreadedMountingBossHole_31ClassNXString.GetUTF8Text());
 
-	NXString FlangeCornerHoleClassNXString = "法兰四角孔类";
-	std::string FlangeCornerHoleClassString(FlangeCornerHoleClassNXString.GetUTF8Text());
+	NXString FlangeCornerHole_31ClassNXString = "法兰四角孔类";
+	std::string FlangeCornerHole_31ClassString(FlangeCornerHole_31ClassNXString.GetUTF8Text());
 
-	NXString FlangeCenterHoleClassNXString = "法兰中心孔类";
-	std::string FlangeCenterHoleClassString(FlangeCenterHoleClassNXString.GetUTF8Text());
+	NXString FlangeCenterHole_31ClassNXString = "法兰中心孔类";
+	std::string FlangeCenterHole_31ClassString(FlangeCenterHole_31ClassNXString.GetUTF8Text());
 
-		NXString RectangleNormalBoss_31ClassNXString = "矩形普通凸台_31";
-		std::string RectangleNormalBoss_31ClassString(RectangleNormalBoss_31ClassNXString.GetUTF8Text());
+	NXString RectangleNormalBoss_31ClassNXString = "矩形普通凸台";
+	std::string RectangleNormalBoss_31ClassString(RectangleNormalBoss_31ClassNXString.GetUTF8Text());
 
+	NXString RectangleCircleDoubleLayerBoss_31ClassNXString = "矩形倒圆角阶梯凸台";
+	std::string RectangleCircleDoubleLayerBoss_31ClassString(RectangleCircleDoubleLayerBoss_31ClassNXString.GetUTF8Text());
+
+	NXString HangingBoss_31ClassNXString = "吊挂凸台";
+	std::string HangingBoss_31ClassString(HangingBoss_31ClassNXString.GetUTF8Text());
+
+	NXString NormalAnnularSubsidence_31NXString = "普通环形下陷";
+	std::string NormalAnnularSubsidence_31String(NormalAnnularSubsidence_31NXString.GetUTF8Text());
+
+	NXString BottomFilletAnnularSubsidence_31NXString = "底部倒圆角环形下陷";
+	std::string BottomFilletAnnularSubsidence_31String(BottomFilletAnnularSubsidence_31NXString.GetUTF8Text());
+
+	NXString UpBottomFilletAnnularSubsidence_31NXString = "上下倒圆角环形下陷";
+	std::string UpBottomFilletAnnularSubsidence_31String(UpBottomFilletAnnularSubsidence_31NXString.GetUTF8Text());
+
+
+	//^^^--------------------------     31新项目   -----------------------------------
 
 	NXString DirectionBlindHoleNXString = "轴向无倒角盲孔类";//子分类
 	std::string DirectionBlindHoleString(DirectionBlindHoleNXString.GetUTF8Text());
@@ -1666,48 +1751,61 @@ void FeatureSpy260722::ResponseToFeatureList(int iRowIndex, NXString FeatureName
 
 	NXString BossRightBlindHoleNXString = "凸台倒斜角盲孔类";//子分类
 	std::string BossRightBlindHoleString(BossRightBlindHoleNXString.GetUTF8Text());
-	//---------------------dot---------------------------
 	NXString DirectionNormalHoleNXStringdot = "轴向普通孔.";//子分类
 	std::string DirectionNormalHoleStringdot(DirectionNormalHoleNXStringdot.GetUTF8Text());
 
 	NXString DirectionRightHoleNXStringdot = "轴向单侧斜角通孔.";//子分类
 	std::string DirectionRightHoleStringdot(DirectionRightHoleNXStringdot.GetUTF8Text());
-
+	//---------------------31项目 dot---------------------------
 	NXString DirectionStepThroughHole_31NXStringdot = "轴向阶梯通孔.";
-std::string DirectionStepThroughHole_31Stringdot(DirectionStepThroughHole_31NXStringdot.GetUTF8Text());
+	std::string DirectionStepThroughHole_31Stringdot(DirectionStepThroughHole_31NXStringdot.GetUTF8Text());
 
 	NXString DirectionLongRoundThroughHole_31NXStringdot = "轴向长圆通孔.";
-std::string DirectionLongRoundThroughHole_31Stringdot(DirectionLongRoundThroughHole_31NXStringdot.GetUTF8Text());
+	std::string DirectionLongRoundThroughHole_31Stringdot(DirectionLongRoundThroughHole_31NXStringdot.GetUTF8Text());
 
 	NXString DirectionBlindHole_31NXStringdot = "轴向普通盲孔.";
-std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetUTF8Text());
+	std::string DirectionBlindHole_31Stringdot(DirectionBlindHole_31NXStringdot.GetUTF8Text());
 
 	NXString DirectionRoundBottomBlindHole_31NXStringdot = "轴向倒圆角盲孔.";
-std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindHole_31NXStringdot.GetUTF8Text());
+	std::string DirectionRoundBottomBlindHole_31Stringdot(DirectionRoundBottomBlindHole_31NXStringdot.GetUTF8Text());
 
+	NXString WallOneRightOneCircleThreadedPinHoleNXStringdot = "壁面倒角螺纹销孔.";
 
-NXString WallOneRightOneCircleThreadedPinHoleNXStringdot = "壁面倒角螺纹销孔.";
+	std::string WallOneRightOneCircleThreadedPinHoleStringdot(WallOneRightOneCircleThreadedPinHoleNXStringdot.GetUTF8Text());
 
-std::string WallOneRightOneCircleThreadedPinHoleStringdot(WallOneRightOneCircleThreadedPinHoleNXStringdot.GetUTF8Text());
+	NXString WallNormalThreadedPinHoleNXStringdot = "壁面普通螺纹销孔.";
 
-
-NXString WallNormalThreadedPinHoleNXStringdot = "壁面普通螺纹销孔.";
-
-std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXStringdot.GetUTF8Text());
+	std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXStringdot.GetUTF8Text());
 
 	NXString WallThreadedMountingBossHoleNXStringdot = "壁面螺纹安装柱孔.";
 
 	std::string WallThreadedMountingBossHoleStringdot(WallThreadedMountingBossHoleNXStringdot.GetUTF8Text());
 
-		NXString FlangeCornerHoleNXStringdot = "法兰四角孔.";
-		std::string FlangeCornerHoleStringdot(FlangeCornerHoleNXStringdot.GetUTF8Text());
+	NXString FlangeCornerHoleNXStringdot = "法兰四角孔.";
+	std::string FlangeCornerHoleStringdot(FlangeCornerHoleNXStringdot.GetUTF8Text());
 
-		NXString FlangeCenterHoleNXStringdot = "法兰中心孔.";
-		std::string FlangeCenterHoleStringdot(FlangeCenterHoleNXStringdot.GetUTF8Text());
+	NXString FlangeCenterHoleNXStringdot = "法兰中心孔.";
+	std::string FlangeCenterHoleStringdot(FlangeCenterHoleNXStringdot.GetUTF8Text());
 
-		NXString RectangleNormalBoss_31NXStringdot = "矩形普通凸台.";
-		std::string RectangleNormalBoss_31Stringdot(RectangleNormalBoss_31NXStringdot.GetUTF8Text());
+	NXString RectangleNormalBoss_31NXStringdot = "矩形普通凸台.";
+	std::string RectangleNormalBoss_31Stringdot(RectangleNormalBoss_31NXStringdot.GetUTF8Text());
 
+	NXString RectangleCircleDoubleLayerBoss_31NXStringdot = "矩形倒圆角阶梯凸台.";
+	std::string RectangleCircleDoubleLayerBoss_31Stringdot(RectangleCircleDoubleLayerBoss_31NXStringdot.GetUTF8Text());
+
+	NXString HangingBoss_31NXStringdot = "吊挂凸台.";
+	std::string HangingBoss_31Stringdot(HangingBoss_31NXStringdot.GetUTF8Text());
+
+	NXString NormalAnnularSubsidence_31NXStringdot = "普通环形下陷.";
+	std::string NormalAnnularSubsidence_31Stringdot(NormalAnnularSubsidence_31NXStringdot.GetUTF8Text());
+
+	NXString BottomFilletAnnularSubsidence_31NXStringdot = "底部倒圆角环形下陷.";
+	std::string BottomFilletAnnularSubsidence_31Stringdot(BottomFilletAnnularSubsidence_31NXStringdot.GetUTF8Text());
+
+	NXString UpBottomFilletAnnularSubsidence_31NXStringdot = "上下倒圆角环形下陷.";
+	std::string UpBottomFilletAnnularSubsidence_31Stringdot(UpBottomFilletAnnularSubsidence_31NXStringdot.GetUTF8Text());
+
+	//^^^------------------31项目 dot---------------------------
 
 	NXString DirectionBlindHoleNXStringdot = "轴向无倒角盲孔.";//子分类
 	std::string DirectionBlindHoleStringdot(DirectionBlindHoleNXStringdot.GetUTF8Text());
@@ -1767,7 +1865,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 	std::string other3HoleStringdot(other3HoleNXStringdot.GetUTF8Text());
 
 	//----------------槽的所有子特征-----------------------------
-	NXString GrooveNXString = "槽: ";//孔后有空格
+	NXString GrooveNXString = "下陷: ";//孔后有空格
 	std::string GrooveString(GrooveNXString.GetUTF8Text());
 
 	NXString CircularGroove0NXString = "内侧环形槽类";
@@ -2779,7 +2877,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 
 	//----------------------------------------槽--------------------------------------------------------	
-	if (FeatureNameString.find(GrooveString) != std::string::npos)//槽子分类
+	if (FeatureNameString.find(GrooveString) != std::string::npos)//槽子分类  (列出所有 6 种沟槽类型 → 填 GrooveClassflyList)
 	{
 		NXString PlusNXString = "+";
 		std::string PlusString(PlusNXString.GetUTF8Text());
@@ -2789,8 +2887,26 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			std::vector<NXString> AddStringList;
 			std::vector<NXString>::iterator iter = listStrings.begin();//迭代器中的第一个字符元素
 			iter += iRowIndex;
-			*iter = "- 槽: ";//有空格，用于再次展开
+			*iter = "- 下陷: ";//有空格，用于再次展开
 			GrooveClassflyList.clear();
+			//----------------------------------------31新项目-------------------------------------------	
+			NXString NormalAnnularSubsidence_31NXString = "+ 普通环形下陷";
+			if (Feature_NormalAnnularSubsidence_31.size()>0)
+			{
+				GrooveClassflyList.push_back(NormalAnnularSubsidence_31NXString);
+			}
+			NXString BottomFilletAnnularSubsidence_31NXString = "+ 底部倒圆角环形下陷";
+			if (Feature_BottomFilletAnnularSubsidence_31.size()>0)
+			{
+				GrooveClassflyList.push_back(BottomFilletAnnularSubsidence_31NXString);
+			}
+			NXString UpBottomFilletAnnularSubsidence_31NXString = "+ 上下倒圆角环形下陷";
+			if (Feature_UpBottomFilletAnnularSubsidence_31.size()>0)
+			{
+				GrooveClassflyList.push_back(UpBottomFilletAnnularSubsidence_31NXString);
+			}
+
+			//^^^-----------------------------------31新项目-------------------------------------------
 
 			NXString CircularGroove0NXString = "+ 内侧环形槽类";
 			if (Feature_CircularGroove0.size()>0)
@@ -2817,7 +2933,6 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			{
 				GrooveClassflyList.push_back(PassGrooveNXString);
 			}
-
 			for (std::vector<NXString>::size_type i = 0; i != GrooveClassflyList.size(); i++)
 			{
 				AddStringList.push_back(GrooveClassflyList[i]);
@@ -2834,7 +2949,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
 			iter += iRowIndex;
 
-			*iter = "+ 槽: ";//有空格，用于再次展开
+			*iter = "+ 下陷: ";//有空格，用于再次展开
 			iter++;
 
 			while (iter != listStrings.end())
@@ -3153,6 +3268,153 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			SetAllFeatureColor(DefaultColor);
 		}
 	}
+
+	//-------------------------------------------31普通环形下陷-----------------------------------------
+	else if (FeatureNameString.find(NormalAnnularSubsidence_31String) != std::string::npos &&
+		FeatureNameString.find(Pointstring) == std::string::npos)  //列出该类型所有实例 普通环形沉槽.1/.2…
+	{
+		NXString PlusNXString = "+";
+		std::string PlusString(PlusNXString.GetUTF8Text());
+		if (FeatureNameString.find(PlusString) != string::npos)
+		{
+			std::vector<NXString> AddStringList;
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "- 普通环形下陷";
+			for (std::vector<NormalAnnularSubsidence_31*>::size_type i_31 = 0;
+				i_31 != Feature_NormalAnnularSubsidence_31.size(); i_31++)
+			{
+				char StringIndex_31[16];
+				sprintf(StringIndex_31, "%d", static_cast<int>(i_31 + 1));
+				NXString FeatureString_31 = "  + 普通环形下陷." + NXString(StringIndex_31);
+				AddStringList.push_back(FeatureString_31);
+			}
+			iter++;
+			listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+			SetAllFeatureColor(DefaultColor);
+			SetNormalAnnularSubsidence_31Color(80);
+		}
+		else
+		{
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "+ 普通环形下陷";
+			iter++;
+			while (iter != listStrings.end())
+			{
+				NXString BelongFeatureNXString_31 = *iter;
+				std::string BelongFeatureString_31(BelongFeatureNXString_31.GetUTF8Text());
+				if (BelongFeatureString_31.find(Pointstring) != std::string::npos ||
+					BelongFeatureString_31.find(ColonString) != std::string::npos)
+				{
+					listStrings.erase(iter);
+					iter = listStrings.begin();
+					iter += iRowIndex + 1;
+				}
+				else break;
+			}
+			SetAllFeatureColor(DefaultColor);
+		}
+	}
+
+
+	//-------------------------------------------31底部倒圆角环形下陷-----------------------------------------
+	else if (FeatureNameString.find(BottomFilletAnnularSubsidence_31String) != std::string::npos &&
+		FeatureNameString.find(Pointstring) == std::string::npos)
+	{
+		NXString PlusNXString = "+";
+		std::string PlusString(PlusNXString.GetUTF8Text());
+		if (FeatureNameString.find(PlusString) != string::npos)
+		{
+			std::vector<NXString> AddStringList;
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "- 底部倒圆角环形下陷";
+			for (std::vector<BottomFilletAnnularSubsidence_31*>::size_type i_31 = 0;
+				i_31 != Feature_BottomFilletAnnularSubsidence_31.size(); i_31++)
+			{
+				char StringIndex_31[16];
+				sprintf(StringIndex_31, "%d", static_cast<int>(i_31 + 1));
+				NXString FeatureString_31 = "  + 底部倒圆角环形下陷." + NXString(StringIndex_31);
+				AddStringList.push_back(FeatureString_31);
+			}
+			iter++;
+			listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+			SetAllFeatureColor(DefaultColor);
+			SetBottomFilletAnnularSubsidence_31Color(80);
+		}
+		else
+		{
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "+ 底部倒圆角环形下陷";
+			iter++;
+			while (iter != listStrings.end())
+			{
+				NXString BelongFeatureNXString_31 = *iter;
+				std::string BelongFeatureString_31(BelongFeatureNXString_31.GetUTF8Text());
+				if (BelongFeatureString_31.find(Pointstring) != std::string::npos ||
+					BelongFeatureString_31.find(ColonString) != std::string::npos)
+				{
+					listStrings.erase(iter);
+					iter = listStrings.begin();
+					iter += iRowIndex + 1;
+				}
+				else break;
+			}
+			SetAllFeatureColor(DefaultColor);
+		}
+	}
+
+
+	//-------------------------------------------31上下倒圆角环形下陷-----------------------------------------
+	else if (FeatureNameString.find(UpBottomFilletAnnularSubsidence_31String) != std::string::npos &&
+		FeatureNameString.find(Pointstring) == std::string::npos)
+	{
+		NXString PlusNXString = "+";
+		std::string PlusString(PlusNXString.GetUTF8Text());
+		if (FeatureNameString.find(PlusString) != string::npos)
+		{
+			std::vector<NXString> AddStringList;
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "- 上下倒圆角环形下陷";
+			for (std::vector<UpBottomFilletAnnularSubsidence_31*>::size_type i_31 = 0;
+				i_31 != Feature_UpBottomFilletAnnularSubsidence_31.size(); i_31++)
+			{
+				char StringIndex_31[16];
+				sprintf(StringIndex_31, "%d", static_cast<int>(i_31 + 1));
+				NXString FeatureString_31 = "  + 上下倒圆角环形下陷." + NXString(StringIndex_31);
+				AddStringList.push_back(FeatureString_31);
+			}
+			iter++;
+			listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+			SetAllFeatureColor(DefaultColor);
+			SetUpBottomFilletAnnularSubsidence_31Color(80);
+		}
+		else
+		{
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "+ 上下倒圆角环形下陷";
+			iter++;
+			while (iter != listStrings.end())
+			{
+				NXString BelongFeatureNXString_31 = *iter;
+				std::string BelongFeatureString_31(BelongFeatureNXString_31.GetUTF8Text());
+				if (BelongFeatureString_31.find(Pointstring) != std::string::npos ||
+					BelongFeatureString_31.find(ColonString) != std::string::npos)
+				{
+					listStrings.erase(iter);
+					iter = listStrings.begin();
+					iter += iRowIndex + 1;
+				}
+				else break;
+			}
+			SetAllFeatureColor(DefaultColor);
+		}
+	}
+
 	//------------------------------------------------内侧环形槽-----------------------------------------------
 	else if (FeatureNameString.find(CircularGroove0Stringdot) != std::string::npos)//孔3级 G
 	{
@@ -3835,7 +4097,241 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 
 
+	//----------------------------------------31普通环形下陷实例----------------------------------------
+	else if (FeatureNameString.find(NormalAnnularSubsidence_31Stringdot) != std::string::npos)  //列出该实例的各个面（底面/内圆柱面/外圆柱面/顶面）
+	{
+		int FeatureNumber_31 = to_int(FeatureNameString);
+		selectNumber = FeatureNumber_31;
+		if (FeatureNumber_31 <= 0 ||
+			FeatureNumber_31 > static_cast<int>(Feature_NormalAnnularSubsidence_31.size()))
+		{
+			return;
+		}
 
+		char FeatureNumberString_31[16];
+		sprintf(FeatureNumberString_31, "%d", FeatureNumber_31);
+		NXString PlusNXString = "+";
+		std::string PlusString(PlusNXString.GetUTF8Text());
+		NormalAnnularSubsidence_31* EachFeature_31 =
+			Feature_NormalAnnularSubsidence_31[FeatureNumber_31 - 1];
+
+		if (FeatureNameString.find(PlusString) != string::npos)
+		{
+			std::vector<NXString> AddStringList;
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "  - 普通环形下陷." + NXString(FeatureNumberString_31);
+
+			char CountString_31[16];
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->BottomFaceVector.size()));
+			AddStringList.push_back("    底面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->InnerCylinderFaceVector.size()));
+			AddStringList.push_back("    侧壁内圆柱面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->OuterCylinderFaceVector.size()));
+			AddStringList.push_back("    侧壁外圆柱面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->OuterTopFaceVector.size()));
+			AddStringList.push_back("    外侧顶面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->InnerTopFaceVector.size()));
+			AddStringList.push_back("    内侧顶面：" + NXString(CountString_31) + "个");
+
+			SetAllFeatureColor(DefaultColor);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), 186);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerCylinderFaceVector[j_31]->Tag(), 93);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterCylinderFaceVector[j_31]->Tag(), 103);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterTopFaceVector[j_31]->Tag(), 125);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerTopFaceVector[j_31]->Tag(), 110);
+
+			iter++;
+			listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+		}
+		else
+		{
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "  + 普通环形下陷." + NXString(FeatureNumberString_31);
+			SetAllFeatureColor(DefaultColor);
+			iter++;
+			while (iter != listStrings.end())
+			{
+				NXString BelongFeatureNXString_31 = *iter;
+				std::string BelongFeatureString_31(BelongFeatureNXString_31.GetUTF8Text());
+				if (BelongFeatureString_31.find(ColonString) != std::string::npos)
+				{
+					listStrings.erase(iter);
+					iter = listStrings.begin();
+					iter += iRowIndex + 1;
+				}
+				else break;
+			}
+		}
+	}
+
+
+	//----------------------------------------31底部倒圆角环形下陷实例----------------------------------------
+	else if (FeatureNameString.find(BottomFilletAnnularSubsidence_31Stringdot) != std::string::npos)
+	{
+		int FeatureNumber_31 = to_int(FeatureNameString);
+		selectNumber = FeatureNumber_31;
+		if (FeatureNumber_31 <= 0 ||
+			FeatureNumber_31 > static_cast<int>(Feature_BottomFilletAnnularSubsidence_31.size()))
+		{
+			return;
+		}
+
+		char FeatureNumberString_31[16];
+		sprintf(FeatureNumberString_31, "%d", FeatureNumber_31);
+		NXString PlusNXString = "+";
+		std::string PlusString(PlusNXString.GetUTF8Text());
+		BottomFilletAnnularSubsidence_31* EachFeature_31 =
+			Feature_BottomFilletAnnularSubsidence_31[FeatureNumber_31 - 1];
+
+		if (FeatureNameString.find(PlusString) != string::npos)
+		{
+			std::vector<NXString> AddStringList;
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "  - 底部倒圆角环形下陷." + NXString(FeatureNumberString_31);
+
+			char CountString_31[16];
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->BottomFaceVector.size()));
+			AddStringList.push_back("    底面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->BottomFilletFaceVector.size()));
+			AddStringList.push_back("    底部倒角面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->InnerCylinderFaceVector.size()));
+			AddStringList.push_back("    侧壁内圆柱面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->OuterCylinderFaceVector.size()));
+			AddStringList.push_back("    侧壁外圆柱面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->OuterTopFaceVector.size()));
+			AddStringList.push_back("    外侧顶面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->InnerTopFaceVector.size()));
+			AddStringList.push_back("    内侧顶面：" + NXString(CountString_31) + "个");
+
+			SetAllFeatureColor(DefaultColor);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), 186);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFilletFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFilletFaceVector[j_31]->Tag(), 132);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerCylinderFaceVector[j_31]->Tag(), 93);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterCylinderFaceVector[j_31]->Tag(), 103);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterTopFaceVector[j_31]->Tag(), 125);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerTopFaceVector[j_31]->Tag(), 110);
+
+			iter++;
+			listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+		}
+		else
+		{
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "  + 底部倒圆角环形下陷." + NXString(FeatureNumberString_31);
+			SetAllFeatureColor(DefaultColor);
+			iter++;
+			while (iter != listStrings.end())
+			{
+				NXString BelongFeatureNXString_31 = *iter;
+				std::string BelongFeatureString_31(BelongFeatureNXString_31.GetUTF8Text());
+				if (BelongFeatureString_31.find(ColonString) != std::string::npos)
+				{
+					listStrings.erase(iter);
+					iter = listStrings.begin();
+					iter += iRowIndex + 1;
+				}
+				else break;
+			}
+		}
+	}
+
+
+	//----------------------------------------31上下倒圆角环形下陷实例----------------------------------------
+	else if (FeatureNameString.find(UpBottomFilletAnnularSubsidence_31Stringdot) != std::string::npos)
+	{
+		int FeatureNumber_31 = to_int(FeatureNameString);
+		selectNumber = FeatureNumber_31;
+		if (FeatureNumber_31 <= 0 ||
+			FeatureNumber_31 > static_cast<int>(Feature_UpBottomFilletAnnularSubsidence_31.size()))
+		{
+			return;
+		}
+
+		char FeatureNumberString_31[16];
+		sprintf(FeatureNumberString_31, "%d", FeatureNumber_31);
+		NXString PlusNXString = "+";
+		std::string PlusString(PlusNXString.GetUTF8Text());
+		UpBottomFilletAnnularSubsidence_31* EachFeature_31 =
+			Feature_UpBottomFilletAnnularSubsidence_31[FeatureNumber_31 - 1];
+
+		if (FeatureNameString.find(PlusString) != string::npos)
+		{
+			std::vector<NXString> AddStringList;
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "  - 上下倒圆角环形下陷." + NXString(FeatureNumberString_31);
+
+			char CountString_31[16];
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->BottomFaceVector.size()));
+			AddStringList.push_back("    底面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->BottomFilletFaceVector.size()));
+			AddStringList.push_back("    底部倒角面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->TopFilletFaceVector.size()));
+			AddStringList.push_back("    顶部倒角面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->InnerCylinderFaceVector.size()));
+			AddStringList.push_back("    侧壁内圆柱面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->OuterCylinderFaceVector.size()));
+			AddStringList.push_back("    侧壁外圆柱面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->OuterTopFaceVector.size()));
+			AddStringList.push_back("    外侧顶面：" + NXString(CountString_31) + "个");
+			sprintf(CountString_31, "%d", static_cast<int>(EachFeature_31->InnerTopFaceVector.size()));
+			AddStringList.push_back("    内侧顶面：" + NXString(CountString_31) + "个");
+
+			SetAllFeatureColor(DefaultColor);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), 186);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFilletFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFilletFaceVector[j_31]->Tag(), 132);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->TopFilletFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->TopFilletFaceVector[j_31]->Tag(), 36);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerCylinderFaceVector[j_31]->Tag(), 93);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterCylinderFaceVector[j_31]->Tag(), 103);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterTopFaceVector[j_31]->Tag(), 125);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerTopFaceVector[j_31]->Tag(), 110);
+
+			iter++;
+			listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+		}
+		else
+		{
+			std::vector<NXString>::iterator iter = listStrings.begin();
+			iter += iRowIndex;
+			*iter = "  + 上下倒圆角环形下陷." + NXString(FeatureNumberString_31);
+			SetAllFeatureColor(DefaultColor);
+			iter++;
+			while (iter != listStrings.end())
+			{
+				NXString BelongFeatureNXString_31 = *iter;
+				std::string BelongFeatureString_31(BelongFeatureNXString_31.GetUTF8Text());
+				if (BelongFeatureString_31.find(ColonString) != std::string::npos)
+				{
+					listStrings.erase(iter);
+					iter = listStrings.begin();
+					iter += iRowIndex + 1;
+				}
+				else break;
+			}
+		}
+	}
 
 	//----------------------------------------凸台--------------------------------------------------------	
 	else if (FeatureNameString.find(BossString) != std::string::npos)//凸台子分类
@@ -3851,7 +4347,27 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			*iter = "- 凸台: ";//有空格，用于再次展开
 			BossClassflyList.clear();
 
-			NXString NoSideBossNXString = "+ 无侧面凸台类";
+			//----------------------------------------31新项目-------------------------------------------	
+			NXString RectangleNormalBoss_31NXString = "+ 矩形普通凸台";
+			if (Feature_RectangleNormalBoss_31.size()>0)
+			{
+				BossClassflyList.push_back(RectangleNormalBoss_31NXString);
+			}
+
+			NXString RectangleCircleDoubleLayerBoss_31NXString = "+ 矩形倒圆角阶梯凸台";
+			if (Feature_RectangleCircleDoubleLayerBoss_31.size()>0)
+			{
+				BossClassflyList.push_back(RectangleCircleDoubleLayerBoss_31NXString);
+			}
+
+			NXString HangingBoss_31NXString = "+ 吊挂凸台";
+			if (Feature_HangingBoss_31.size()>0)
+			{
+				BossClassflyList.push_back(HangingBoss_31NXString);
+			}
+			
+			//^^^-------------------------------------31新项目-------------------------------------------
+
 			if (Feature_NoSideBoss.size()>0)
 			{
 				BossClassflyList.push_back(NoSideBossNXString);
@@ -3865,11 +4381,6 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			if (Feature_DoubleLayerBoss.size()>0)
 			{
 				BossClassflyList.push_back(DoubleLayerBossNXString);
-			}
-			NXString RectangleNormalBoss_31NXString = "+ 矩形普通凸台_31";
-			if (Feature_RectangleNormalBoss_31.size()>0)
-			{
-				BossClassflyList.push_back(RectangleNormalBoss_31NXString);
 			}
 
 			for (std::vector<NXString>::size_type i = 0; i != BossClassflyList.size(); i++)
@@ -4726,7 +5237,6 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			}
 
 
-
 			//-----------------------------     31新项目   -----------------------------------
 
 			NXString DirectionStepThroughHole_31NXString = "+ 轴向阶梯通孔类";
@@ -4760,26 +5270,25 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 				HoleClassflyList.push_back(WallNormalThreadedPinHole_31NXString);
 			}
 
+			NXString WallThreadedMountingBossHole_31NXString = "+ 壁面螺纹安装柱孔类";
+			if (Feature_WallThreadedMountingBossHole_31.size()>0)
+			{
+				HoleClassflyList.push_back(WallThreadedMountingBossHole_31NXString);
+			}
 
+			NXString FlangeCornerHoleNXString = "+ 法兰四角孔类";
+			if (Feature_FlangeCornerHole_31.size()>0)
+			{
+				HoleClassflyList.push_back(FlangeCornerHoleNXString);
+			}
 
-				NXString WallThreadedMountingBossHole_31NXString = "+ 壁面螺纹安装柱孔类";
-				if (Feature_WallThreadedMountingBossHole_31.size()>0)
-				{
-					HoleClassflyList.push_back(WallThreadedMountingBossHole_31NXString);
-				}
+			NXString FlangeCenterHoleNXString = "+ 法兰中心孔类";
+			if (Feature_FlangeCenterHole_31.size()>0)
+			{
+				HoleClassflyList.push_back(FlangeCenterHoleNXString);
+			}
 
-				NXString FlangeCornerHoleNXString = "+ 法兰四角孔类";
-				if (Feature_FlangeCornerHole_31.size()>0)
-				{
-					HoleClassflyList.push_back(FlangeCornerHoleNXString);
-				}
-
-				NXString FlangeCenterHoleNXString = "+ 法兰中心孔类";
-				if (Feature_FlangeCenterHole_31.size()>0)
-				{
-					HoleClassflyList.push_back(FlangeCenterHoleNXString);
-				}
-
+			//^^^--------------------------     31新项目   -----------------------------------
 			NXString DirectionNormalHoleNXString = "+ 轴向普通孔类";
 			if (Feature_DirectionNormalHole.size()>0)
 			{
@@ -5837,7 +6346,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			}
 		}
 	}
-		else if (FeatureNameString.find(WallNormalThreadedPinHoleClassString) != std::string::npos)
+		else if (FeatureNameString.find(WallNormalThreadedPinHole_31ClassString) != std::string::npos)
 		{
 			NXString PlusNXString = "+";
 			std::string PlusString(PlusNXString.GetUTF8Text());
@@ -5882,7 +6391,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 			}
 		}
 		}
-		else if (FeatureNameString.find(WallOneRightOneCircleThreadedPinHoleClassString) != std::string::npos)
+		else if (FeatureNameString.find(WallOneRightOneCircleThreadedPinHole_31ClassString) != std::string::npos)
 		{
 			NXString PlusNXString = "+";
 			std::string PlusString(PlusNXString.GetUTF8Text());
@@ -5933,7 +6442,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 
 	//------------------------------------------------壁面通孔-----------------------------------------------
-			else if (FeatureNameString.find(WallThreadedMountingBossHoleClassString) != std::string::npos)
+			else if (FeatureNameString.find(WallThreadedMountingBossHole_31ClassString) != std::string::npos)
 			{
 				NXString PlusNXString = "+";
 				std::string PlusString(PlusNXString.GetUTF8Text());
@@ -5981,7 +6490,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 
 		//--------------------------------------------法兰四角孔类-----------------------------------------------
-		else if (FeatureNameString.find(FlangeCornerHoleClassString) != std::string::npos)
+		else if (FeatureNameString.find(FlangeCornerHole_31ClassString) != std::string::npos)
 		{
 			NXString PlusNXString = "+";
 			std::string PlusString(PlusNXString.GetUTF8Text());
@@ -6029,7 +6538,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 
 		//--------------------------------------------法兰中心孔类-----------------------------------------------
-		else if (FeatureNameString.find(FlangeCenterHoleClassString) != std::string::npos)
+		else if (FeatureNameString.find(FlangeCenterHole_31ClassString) != std::string::npos)
 		{
 			NXString PlusNXString = "+";
 			std::string PlusString(PlusNXString.GetUTF8Text());
@@ -6075,7 +6584,8 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 
 	
 			//--------------------------------------------矩形普通凸台_31-----------------------------------------------
-			else if (FeatureNameString.find(RectangleNormalBoss_31ClassString) != std::string::npos)
+			else if (FeatureNameString.find(RectangleNormalBoss_31ClassString) != std::string::npos &&
+				FeatureNameString.find(Pointstring) == std::string::npos)
 			{
 				NXString PlusNXString = "+";
 				std::string PlusString(PlusNXString.GetUTF8Text());
@@ -6084,7 +6594,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 					std::vector<NXString> AddStringList;
 					std::vector<NXString>::iterator iter = listStrings.begin();
 					iter += iRowIndex;
-					*iter = "- 矩形普通凸台_31";
+					*iter = "- 矩形普通凸台";
 					for (std::vector<RectangleNormalBoss_31*>::size_type ii = 0; ii != Feature_RectangleNormalBoss_31.size(); ii++)
 					{
 						char StringIndex[32] = {0};
@@ -6101,7 +6611,7 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 				{
 					std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
 					iter += iRowIndex;
-					*iter = "+ 矩形普通凸台_31";
+					*iter = "+ 矩形普通凸台";
 					SetAllFeatureColor(DefaultColor);
 					iter++;
 					while (iter != listStrings.end())
@@ -6118,6 +6628,103 @@ std::string WallNormalThreadedPinHoleStringdot(WallNormalThreadedPinHoleNXString
 					}
 				}
 			}
+
+
+
+            //--------------------------------------------矩形倒圆角阶梯凸台_31-----------------------------------------------
+            else if (FeatureNameString.find(RectangleCircleDoubleLayerBoss_31ClassString) != std::string::npos &&
+                FeatureNameString.find(Pointstring) == std::string::npos)
+            {
+                NXString PlusNXString = "+";
+                std::string PlusString(PlusNXString.GetUTF8Text());
+                if (FeatureNameString.find(PlusString) != string::npos)
+                {
+                    std::vector<NXString> AddStringList;
+                    std::vector<NXString>::iterator iter = listStrings.begin();
+                    iter += iRowIndex;
+                    *iter = "- 矩形倒圆角阶梯凸台";
+                    for (std::vector<RectangleCircleDoubleLayerBoss_31*>::size_type ii_31 = 0;
+                        ii_31 != Feature_RectangleCircleDoubleLayerBoss_31.size(); ii_31++)
+                    {
+                        char StringIndex_31[32] = {0};
+                        sprintf(StringIndex_31, "%d", (int)ii_31 + 1);
+                        NXString NXStringIndex_31 = StringIndex_31;
+                        AddStringList.push_back("  + 矩形倒圆角阶梯凸台." + NXStringIndex_31);
+                    }
+                    iter++;
+                    listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+                    SetAllFeatureColor(DefaultColor);
+                    SetRectangleCircleDoubleLayerBoss_31Color(80);
+                }
+                else
+                {
+                    std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
+                    iter += iRowIndex;
+                    *iter = "+ 矩形倒圆角阶梯凸台";
+                    SetAllFeatureColor(DefaultColor);
+                    iter++;
+                    while (iter != listStrings.end())
+                    {
+                        NXString BelongNXString = *iter;
+                        std::string BelongString(BelongNXString.GetUTF8Text());
+                        if (BelongString.find(Pointstring) != std::string::npos || BelongString.find(ColonString) != std::string::npos)
+                        {
+                            listStrings.erase(iter);
+                            iter = listStrings.begin();
+                            iter += iRowIndex + 1;
+                        }
+                        else break;
+                    }
+                }
+            }
+
+            //--------------------------------------------吊挂凸台_31-----------------------------------------------
+            else if (FeatureNameString.find(HangingBoss_31ClassString) != std::string::npos &&
+                FeatureNameString.find(Pointstring) == std::string::npos)
+            {
+                NXString PlusNXString = "+";
+                std::string PlusString(PlusNXString.GetUTF8Text());
+                if (FeatureNameString.find(PlusString) != string::npos)
+                {
+                    std::vector<NXString> AddStringList;
+                    std::vector<NXString>::iterator iter = listStrings.begin();
+                    iter += iRowIndex;
+                    *iter = "- 吊挂凸台";
+                    for (std::vector<HangingBoss_31*>::size_type ii_31 = 0;
+                        ii_31 != Feature_HangingBoss_31.size(); ii_31++)
+                    {
+                        char StringIndex_31[32] = {0};
+                        sprintf(StringIndex_31, "%d", (int)ii_31 + 1);
+                        NXString NXStringIndex_31 = StringIndex_31;
+                        AddStringList.push_back("  + 吊挂凸台." + NXStringIndex_31);
+                    }
+                    iter++;
+                    listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+                    SetAllFeatureColor(DefaultColor);
+                    SetHangingBoss_31Color(80);
+                }
+                else
+                {
+                    std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
+                    iter += iRowIndex;
+                    *iter = "+ 吊挂凸台";
+                    SetAllFeatureColor(DefaultColor);
+                    iter++;
+                    while (iter != listStrings.end())
+                    {
+                        NXString BelongNXString = *iter;
+                        std::string BelongString(BelongNXString.GetUTF8Text());
+                        if (BelongString.find(Pointstring) != std::string::npos ||
+                            BelongString.find(ColonString) != std::string::npos)
+                        {
+                            listStrings.erase(iter);
+                            iter = listStrings.begin();
+                            iter += iRowIndex + 1;
+                        }
+                        else break;
+                    }
+                }
+            }
 
 else if (FeatureNameString.find(WallNormalHoleString) != std::string::npos)//1级  //G
 	{
@@ -7787,7 +8394,7 @@ else if (FeatureNameString.find(WallNormalHoleString) != std::string::npos)//1级
 				}
 			}
 		}
-	//------------------------------------------------壁面通孔-----------------------------------------------
+	//------------------------------------------------壁面孔-----------------------------------------------
 			else if (FeatureNameString.find(WallThreadedMountingBossHoleStringdot) != std::string::npos)
 			{
 				char str[5];
@@ -7908,7 +8515,7 @@ else if (FeatureNameString.find(WallNormalHoleString) != std::string::npos)//1级
 				}
 			}
 
-
+	//------------------------------------------------31法兰孔-----------------------------------------------
 			else if (FeatureNameString.find(FlangeCenterHoleStringdot) != std::string::npos)
 			{
 				int HoleNumber = to_int(FeatureNameString);
@@ -7962,7 +8569,7 @@ else if (FeatureNameString.find(WallNormalHoleString) != std::string::npos)//1级
 				}
 			}
 
-		
+	//------------------------------------------------31矩形普通凸台-----------------------------------------------
 				else if (FeatureNameString.find(RectangleNormalBoss_31Stringdot) != std::string::npos)
 				{
 					int HoleNumber = to_int(FeatureNameString);
@@ -8015,6 +8622,137 @@ else if (FeatureNameString.find(WallNormalHoleString) != std::string::npos)//1级
 						}
 					}
 				}
+
+
+
+                //------------------------------------------------31矩形倒圆角阶梯凸台-----------------------------------------------
+                else if (FeatureNameString.find(RectangleCircleDoubleLayerBoss_31Stringdot) != std::string::npos)
+                {
+                    int FeatureNumber_31 = to_int(FeatureNameString);
+                    selectNumber = FeatureNumber_31;
+                    char FeatureNumberText_31[32] = {0};
+                    sprintf(FeatureNumberText_31, "%d", FeatureNumber_31);
+                    std::string FeatureNumberString_31 = FeatureNumberText_31;
+                    NXString PlusNXString = "+";
+                    std::string PlusString(PlusNXString.GetUTF8Text());
+                    if (FeatureNameString.find(PlusString) != string::npos)
+                    {
+                        std::vector<NXString> AddStringList;
+                        std::vector<NXString>::iterator iter = listStrings.begin();
+                        iter += iRowIndex;
+                        *iter = "  - 矩形倒圆角阶梯凸台." + FeatureNumberString_31;
+                        RectangleCircleDoubleLayerBoss_31* EachFeature_31 =
+                            Feature_RectangleCircleDoubleLayerBoss_31[FeatureNumber_31 - 1];
+                        char FaceCountText_31[32] = {0};
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->TopFaceVector.size());
+                        NXString TopFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    顶面：" + TopFaceCount_31 + "个");
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->SideFaceVector.size());
+                        NXString SideFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    侧壁面：" + SideFaceCount_31 + "个");
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->BottomFaceVector.size());
+                        NXString BottomFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    底面：" + BottomFaceCount_31 + "个");
+                        SetAllFeatureColor(DefaultColor);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->TopFaceVector.size(); j_31++)
+                            UF_OBJ_set_color(EachFeature_31->TopFaceVector[j_31]->Tag(), 186);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideFaceVector.size(); j_31++)
+                            UF_OBJ_set_color(EachFeature_31->SideFaceVector[j_31]->Tag(), 36);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++)
+                            UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), 108);
+                        iter++;
+                        listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+                    }
+                    else
+                    {
+                        std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
+                        iter += iRowIndex;
+                        *iter = "  + 矩形倒圆角阶梯凸台." + FeatureNumberString_31;
+                        SetAllFeatureColor(DefaultColor);
+                        iter++;
+                        while (iter != listStrings.end())
+                        {
+                            NXString BelongNXString = *iter;
+                            std::string BelongString(BelongNXString.GetUTF8Text());
+                            if (BelongString.find(ColonString) != std::string::npos)
+                            {
+                                listStrings.erase(iter);
+                                iter = listStrings.begin();
+                                iter += iRowIndex + 1;
+                            }
+                            else break;
+                        }
+                    }
+                }
+
+                //------------------------------------------------31吊挂凸台-----------------------------------------------
+                else if (FeatureNameString.find(HangingBoss_31Stringdot) != std::string::npos)
+                {
+                    int FeatureNumber_31 = to_int(FeatureNameString);
+                    selectNumber = FeatureNumber_31;
+                    char FeatureNumberText_31[32] = {0};
+                    sprintf(FeatureNumberText_31, "%d", FeatureNumber_31);
+                    std::string FeatureNumberString_31 = FeatureNumberText_31;
+                    NXString PlusNXString = "+";
+                    std::string PlusString(PlusNXString.GetUTF8Text());
+                    if (FeatureNameString.find(PlusString) != string::npos)
+                    {
+                        std::vector<NXString> AddStringList;
+                        std::vector<NXString>::iterator iter = listStrings.begin();
+                        iter += iRowIndex;
+                        *iter = "  - 吊挂凸台." + FeatureNumberString_31;
+                        HangingBoss_31* EachFeature_31 = Feature_HangingBoss_31[FeatureNumber_31 - 1];
+                        char FaceCountText_31[32] = {0};
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->TopFaceVector.size());
+                        NXString TopFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    顶面：" + TopFaceCount_31 + "个");
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->RightFaceVector.size());
+                        NXString RightFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    倒角面：" + RightFaceCount_31 + "个");
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->SideCylinderFaceVector.size());
+                        NXString SideCylinderFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    侧壁圆柱面：" + SideCylinderFaceCount_31 + "个");
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->MiddlePlanerFaceVector.size());
+                        NXString MiddlePlanerFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    中间平面：" + MiddlePlanerFaceCount_31 + "个");
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->SideFaceVector.size());
+                        NXString SideFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    侧壁平面：" + SideFaceCount_31 + "个");
+                        sprintf(FaceCountText_31, "%d", (int)EachFeature_31->BottomFaceVector.size());
+                        NXString BottomFaceCount_31 = FaceCountText_31;
+                        AddStringList.push_back("    底面：" + BottomFaceCount_31 + "个");
+
+                        SetAllFeatureColor(DefaultColor);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->TopFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->TopFaceVector[j_31]->Tag(), 186);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->RightFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->RightFaceVector[j_31]->Tag(), 132);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideCylinderFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->SideCylinderFaceVector[j_31]->Tag(), 103);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->MiddlePlanerFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->MiddlePlanerFaceVector[j_31]->Tag(), 125);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->SideFaceVector[j_31]->Tag(), 36);
+                        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), 108);
+                        iter++;
+                        listStrings.insert(iter, AddStringList.begin(), AddStringList.end());
+                    }
+                    else
+                    {
+                        std::vector<NXOpen::NXString>::iterator iter = listStrings.begin();
+                        iter += iRowIndex;
+                        *iter = "  + 吊挂凸台." + FeatureNumberString_31;
+                        SetAllFeatureColor(DefaultColor);
+                        iter++;
+                        while (iter != listStrings.end())
+                        {
+                            NXString BelongNXString = *iter;
+                            std::string BelongString(BelongNXString.GetUTF8Text());
+                            if (BelongString.find(ColonString) != std::string::npos)
+                            {
+                                listStrings.erase(iter);
+                                iter = listStrings.begin();
+                                iter += iRowIndex + 1;
+                            }
+                            else break;
+                        }
+                    }
+                }
 
 else if (FeatureNameString.find(WallNormalHoleStringdot) != std::string::npos)//孔3级 G
 	{
@@ -10290,65 +11028,88 @@ void FeatureSpy260722::SetAllFeatureColor(int i) // 取消高亮的功能
 		}
 	}
 
-		//--------------------------------------------壁面倒角螺纹销孔_31颜色---------------------------------------------------------
-		for (std::vector<WallOneRightOneCircleThreadedPinHole_31*>::size_type ii = 0; ii != Feature_WallOneRightOneCircleThreadedPinHole_31.size(); ii++)
-		{
-			WallOneRightOneCircleThreadedPinHole_31* EachFeature = Feature_WallOneRightOneCircleThreadedPinHole_31[ii];
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopInWallVector.size(); j++) { Face* EachFace = EachFeature->TopInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->PlanerVector.size(); j++) { Face* EachFace = EachFeature->PlanerVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->RightVector.size(); j++) { Face* EachFace = EachFeature->RightVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomInWallVector.size(); j++) { Face* EachFace = EachFeature->BottomInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->CircleVector.size(); j++) { Face* EachFace = EachFeature->CircleVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-		}
+	//--------------------------------------------壁面倒角螺纹销孔_31颜色---------------------------------------------------------
+	for (std::vector<WallOneRightOneCircleThreadedPinHole_31*>::size_type ii = 0; ii != Feature_WallOneRightOneCircleThreadedPinHole_31.size(); ii++)
+	{
+		WallOneRightOneCircleThreadedPinHole_31* EachFeature = Feature_WallOneRightOneCircleThreadedPinHole_31[ii];
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopInWallVector.size(); j++) { Face* EachFace = EachFeature->TopInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->PlanerVector.size(); j++) { Face* EachFace = EachFeature->PlanerVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->RightVector.size(); j++) { Face* EachFace = EachFeature->RightVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomInWallVector.size(); j++) { Face* EachFace = EachFeature->BottomInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->CircleVector.size(); j++) { Face* EachFace = EachFeature->CircleVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+	}
 
-		//--------------------------------------------壁面普通螺纹销孔_31颜色---------------------------------------------------------
-		for (std::vector<WallNormalThreadedPinHole_31*>::size_type ii = 0; ii != Feature_WallNormalThreadedPinHole_31.size(); ii++)
-		{
-			WallNormalThreadedPinHole_31* EachFeature = Feature_WallNormalThreadedPinHole_31[ii];
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopInWallVector.size(); j++) { Face* EachFace = EachFeature->TopInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->PlanerVector.size(); j++) { Face* EachFace = EachFeature->PlanerVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomInWallVector.size(); j++) { Face* EachFace = EachFeature->BottomInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-		}
+	//--------------------------------------------壁面普通螺纹销孔_31颜色---------------------------------------------------------
+	for (std::vector<WallNormalThreadedPinHole_31*>::size_type ii = 0; ii != Feature_WallNormalThreadedPinHole_31.size(); ii++)
+	{
+		WallNormalThreadedPinHole_31* EachFeature = Feature_WallNormalThreadedPinHole_31[ii];
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopInWallVector.size(); j++) { Face* EachFace = EachFeature->TopInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->PlanerVector.size(); j++) { Face* EachFace = EachFeature->PlanerVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomInWallVector.size(); j++) { Face* EachFace = EachFeature->BottomInWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+	}
 
-			//--------------------------------------------壁面螺纹安装柱孔_31着色---------------------------------------------------------
-			for (std::vector<WallThreadedMountingBossHole_31*>::size_type ii = 0; ii != Feature_WallThreadedMountingBossHole_31.size(); ii++)
-			{
-				WallThreadedMountingBossHole_31* EachFeature = Feature_WallThreadedMountingBossHole_31[ii];
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++) { Face* EachFace = EachFeature->InWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			}
-				//--------------------------------------------法兰四角孔_31颜色---------------------------------------------------------
-			for (std::vector<FlangeCornerHole_31*>::size_type ii = 0; ii != Feature_FlangeCornerHole_31.size(); ii++)
-			{
-				FlangeCornerHole_31* EachFeature = Feature_FlangeCornerHole_31[ii];
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++) { Face* EachFace = EachFeature->InWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
-			}
+	//--------------------------------------------壁面螺纹安装柱孔_31着色---------------------------------------------------------
+	for (std::vector<WallThreadedMountingBossHole_31*>::size_type ii = 0; ii != Feature_WallThreadedMountingBossHole_31.size(); ii++)
+	{
+		WallThreadedMountingBossHole_31* EachFeature = Feature_WallThreadedMountingBossHole_31[ii];
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++) { Face* EachFace = EachFeature->InWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+	}
+		//--------------------------------------------法兰四角孔_31颜色---------------------------------------------------------
+	for (std::vector<FlangeCornerHole_31*>::size_type ii = 0; ii != Feature_FlangeCornerHole_31.size(); ii++)
+	{
+		FlangeCornerHole_31* EachFeature = Feature_FlangeCornerHole_31[ii];
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { Face* EachFace = EachFeature->TopFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->InWallVector.size(); j++) { Face* EachFace = EachFeature->InWallVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->BottomFaceVector.size(); j++) { Face* EachFace = EachFeature->BottomFaceVector[j]; UF_OBJ_set_color(EachFace->Tag(), i); }
+	}
 
-			//--------------------------------------------法兰中心孔_31颜色---------------------------------------------------------
-			for (std::vector<FlangeCenterHole_31*>::size_type ii = 0; ii != Feature_FlangeCenterHole_31.size(); ii++)
-			{
-				FlangeCenterHole_31* EachFeature = Feature_FlangeCenterHole_31[ii];
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), i); }
-				for (std::vector<Face*>::size_type j = 0; j != EachFeature->SeedCylinderVector.size(); j++) { UF_OBJ_set_color(EachFeature->SeedCylinderVector[j]->Tag(), i); }
-			}
+	//--------------------------------------------法兰中心孔_31颜色---------------------------------------------------------
+	for (std::vector<FlangeCenterHole_31*>::size_type ii = 0; ii != Feature_FlangeCenterHole_31.size(); ii++)
+	{
+		FlangeCenterHole_31* EachFeature = Feature_FlangeCenterHole_31[ii];
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->SeedCylinderVector.size(); j++) { UF_OBJ_set_color(EachFeature->SeedCylinderVector[j]->Tag(), i); }
+	}
 
-		
-				//--------------------------------------------矩形普通凸台_31颜色---------------------------------------------------------
-				for (std::vector<RectangleNormalBoss_31*>::size_type ii = 0; ii != Feature_RectangleNormalBoss_31.size(); ii++)
-				{
-					RectangleNormalBoss_31* EachFeature = Feature_RectangleNormalBoss_31[ii];
-					for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), i); }
-					for (std::vector<Face*>::size_type j = 0; j != EachFeature->SideFaceVector.size(); j++) { UF_OBJ_set_color(EachFeature->SideFaceVector[j]->Tag(), i); }
-				}
+		//--------------------------------------------矩形普通凸台_31颜色---------------------------------------------------------
+	for (std::vector<RectangleNormalBoss_31*>::size_type ii = 0; ii != Feature_RectangleNormalBoss_31.size(); ii++)
+	{
+		RectangleNormalBoss_31* EachFeature = Feature_RectangleNormalBoss_31[ii];
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++) { UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), i); }
+		for (std::vector<Face*>::size_type j = 0; j != EachFeature->SideFaceVector.size(); j++) { UF_OBJ_set_color(EachFeature->SideFaceVector[j]->Tag(), i); }
+	}
 
-//^^^--------------------------------------------31新项目---------------------------------------------------------
+
+
+    //--------------------------------------------矩形倒圆角阶梯凸台_31颜色---------------------------------------------------------
+    for (std::vector<RectangleCircleDoubleLayerBoss_31*>::size_type ii_31 = 0;
+        ii_31 != Feature_RectangleCircleDoubleLayerBoss_31.size(); ii_31++)
+    {
+        RectangleCircleDoubleLayerBoss_31* EachFeature_31 = Feature_RectangleCircleDoubleLayerBoss_31[ii_31];
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->TopFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->TopFaceVector[j_31]->Tag(), i); }
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->SideFaceVector[j_31]->Tag(), i); }
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), i); }
+    }
+
+    //--------------------------------------------吊挂凸台_31颜色---------------------------------------------------------
+    for (std::vector<HangingBoss_31*>::size_type ii_31 = 0; ii_31 != Feature_HangingBoss_31.size(); ii_31++)
+    {
+        HangingBoss_31* EachFeature_31 = Feature_HangingBoss_31[ii_31];
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->TopFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->TopFaceVector[j_31]->Tag(), i); }
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->RightFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->RightFaceVector[j_31]->Tag(), i); }
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideCylinderFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->SideCylinderFaceVector[j_31]->Tag(), i); }
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->MiddlePlanerFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->MiddlePlanerFaceVector[j_31]->Tag(), i); }
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->SideFaceVector[j_31]->Tag(), i); }
+        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++) { UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), i); }
+    }
+
+	//^^^--------------------------------------------31新项目---------------------------------------------------------
 
 
 
@@ -11327,6 +12088,9 @@ void FeatureSpy260722::SetAllFeatureColor(int i) // 取消高亮的功能
 		}
 
 	}
+	SetNormalAnnularSubsidence_31Color(i);
+	SetBottomFilletAnnularSubsidence_31Color(i);
+	SetUpBottomFilletAnnularSubsidence_31Color(i);
 
 
 	//--------------------------------------------含侧面凸台上色---------------------------------------------------------
@@ -11602,24 +12366,7 @@ void FeatureSpy260722::SetAllBossColor(int Color)
 	}
 
 
-		//--------------------------------------------矩形普通凸台_31颜色---------------------------------------------------------
-		for (std::vector<RectangleNormalBoss_31*>::size_type ii = 0; ii != Feature_RectangleNormalBoss_31.size(); ii++)
-		{
-			RectangleNormalBoss_31* EachFeature = Feature_RectangleNormalBoss_31[ii];
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
-			{
-				Face* EachFace = EachFeature->TopFaceVector[j];
-				UF_OBJ_set_color(EachFace->Tag(), Color);
-			}
-			for (std::vector<Face*>::size_type j = 0; j != EachFeature->SideFaceVector.size(); j++)
-			{
-				Face* EachFace = EachFeature->SideFaceVector[j];
-				UF_OBJ_set_color(EachFace->Tag(), Color);
-			}
-		}
-
 	}
-
 void FeatureSpy260722::SetAllNormalBossColor(int Color)
 {
 	//--------------------------------------------含侧面凸台上色---------------------------------------------------------
@@ -12104,6 +12851,9 @@ void FeatureSpy260722::SetAllGrooveColor(int i)
 		}
 
 	}
+	SetNormalAnnularSubsidence_31Color(i);
+	SetBottomFilletAnnularSubsidence_31Color(i);
+	SetUpBottomFilletAnnularSubsidence_31Color(i);
 
 }
 
@@ -13425,25 +14175,6 @@ void FeatureSpy260722::SetWallNormalThreadedPinHole_31Color(int Color)
 		}
 	}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 	void FeatureSpy260722::SetFlangeCenterHole_31Color(int Color)
 	{
 		//--------------------------------------------31法兰中心孔颜色---------------------------------------------------------
@@ -13457,6 +14188,123 @@ void FeatureSpy260722::SetWallNormalThreadedPinHole_31Color(int Color)
 		}
 	}
 
+	void FeatureSpy260722::SetRectangleNormalBoss_31Color(int Color)
+	{
+		//--------------------------------------------31矩形普通凸台颜色---------------------------------------------------------
+		for (std::vector<RectangleNormalBoss_31*>::size_type ii = 0; ii != Feature_RectangleNormalBoss_31.size(); ii++)
+		{
+			RectangleNormalBoss_31* EachFeature = Feature_RectangleNormalBoss_31[ii];
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
+				UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), Color);
+			for (std::vector<Face*>::size_type j = 0; j != EachFeature->SideFaceVector.size(); j++)
+				UF_OBJ_set_color(EachFeature->SideFaceVector[j]->Tag(), Color);
+		}
+	}
+
+	void FeatureSpy260722::SetRectangleCircleDoubleLayerBoss_31Color(int Color)
+	{
+	    //--------------------------------------------31矩形倒圆角阶梯凸台颜色---------------------------------------------------------
+	    for (std::vector<RectangleCircleDoubleLayerBoss_31*>::size_type ii_31 = 0;
+	        ii_31 != Feature_RectangleCircleDoubleLayerBoss_31.size(); ii_31++)
+	    {
+	        RectangleCircleDoubleLayerBoss_31* EachFeature_31 = Feature_RectangleCircleDoubleLayerBoss_31[ii_31];
+	        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->TopFaceVector.size(); j_31++)
+	            UF_OBJ_set_color(EachFeature_31->TopFaceVector[j_31]->Tag(), Color);
+	        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideFaceVector.size(); j_31++)
+	            UF_OBJ_set_color(EachFeature_31->SideFaceVector[j_31]->Tag(), Color);
+	        for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++)
+	            UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), Color);
+	    }
+	}
+
+	void FeatureSpy260722::SetHangingBoss_31Color(int Color)
+	{
+		//--------------------------------------------31吊挂凸台颜色---------------------------------------------------------
+		for (std::vector<HangingBoss_31*>::size_type ii_31 = 0; ii_31 != Feature_HangingBoss_31.size(); ii_31++)
+		{
+			HangingBoss_31* EachFeature_31 = Feature_HangingBoss_31[ii_31];
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->TopFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->TopFaceVector[j_31]->Tag(), Color);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->RightFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->RightFaceVector[j_31]->Tag(), Color);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideCylinderFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->SideCylinderFaceVector[j_31]->Tag(), Color);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->MiddlePlanerFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->MiddlePlanerFaceVector[j_31]->Tag(), Color);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->SideFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->SideFaceVector[j_31]->Tag(), Color);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++) UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), Color);
+		}
+	}
+
+	void FeatureSpy260722::SetNormalAnnularSubsidence_31Color(int i)
+	{
+		//--------------------------------------------31普通环形下陷颜色---------------------------------------------------------
+		for (std::vector<NormalAnnularSubsidence_31*>::size_type ii_31 = 0;
+			ii_31 != Feature_NormalAnnularSubsidence_31.size(); ii_31++)
+		{
+			NormalAnnularSubsidence_31* EachFeature_31 = Feature_NormalAnnularSubsidence_31[ii_31];
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerCylinderFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterCylinderFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterTopFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerTopFaceVector[j_31]->Tag(), i);
+		}
+	}
+
+	
+
+	void FeatureSpy260722::SetBottomFilletAnnularSubsidence_31Color(int i)
+	{
+		//--------------------------------------------31底部倒圆角环形下陷颜色---------------------------------------------------------
+		for (std::vector<BottomFilletAnnularSubsidence_31*>::size_type ii_31 = 0;
+			ii_31 != Feature_BottomFilletAnnularSubsidence_31.size(); ii_31++)
+		{
+			BottomFilletAnnularSubsidence_31* EachFeature_31 =
+				Feature_BottomFilletAnnularSubsidence_31[ii_31];
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFilletFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFilletFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerCylinderFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterCylinderFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterTopFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerTopFaceVector[j_31]->Tag(), i);
+		}
+	}
+
+
+	void FeatureSpy260722::SetUpBottomFilletAnnularSubsidence_31Color(int i)
+	{
+		//--------------------------------------------31上下倒圆角环形下陷颜色---------------------------------------------------------
+		for (std::vector<UpBottomFilletAnnularSubsidence_31*>::size_type ii_31 = 0;
+			ii_31 != Feature_UpBottomFilletAnnularSubsidence_31.size(); ii_31++)
+		{
+			UpBottomFilletAnnularSubsidence_31* EachFeature_31 =
+				Feature_UpBottomFilletAnnularSubsidence_31[ii_31];
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->BottomFilletFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->BottomFilletFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->TopFilletFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->TopFilletFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerCylinderFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterCylinderFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterCylinderFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->OuterTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->OuterTopFaceVector[j_31]->Tag(), i);
+			for (std::vector<Face*>::size_type j_31 = 0; j_31 != EachFeature_31->InnerTopFaceVector.size(); j_31++)
+				UF_OBJ_set_color(EachFeature_31->InnerTopFaceVector[j_31]->Tag(), i);
+		}
+	}
+
+	//^^^--------------------------------------------------31新项目-------------------------------------------
+	
 void FeatureSpy260722::SetWallNormalHoleColor(int Color)
 {
 	//--------------------------------------------壁面普通通孔上色---------------------------------------------------------
@@ -14286,16 +15134,3 @@ void FeatureSpy260722::CreateXmlFile()
 	}
 }
 
-
-//--------------------------------------------31矩形普通凸台颜色---------------------------------------------------------
-void FeatureSpy260722::SetRectangleNormalBoss_31Color(int Color)
-{
-	for (std::vector<RectangleNormalBoss_31*>::size_type ii = 0; ii != Feature_RectangleNormalBoss_31.size(); ii++)
-	{
-		RectangleNormalBoss_31* EachFeature = Feature_RectangleNormalBoss_31[ii];
-		for (std::vector<Face*>::size_type j = 0; j != EachFeature->TopFaceVector.size(); j++)
-			UF_OBJ_set_color(EachFeature->TopFaceVector[j]->Tag(), Color);
-		for (std::vector<Face*>::size_type j = 0; j != EachFeature->SideFaceVector.size(); j++)
-			UF_OBJ_set_color(EachFeature->SideFaceVector[j]->Tag(), Color);
-	}
-}

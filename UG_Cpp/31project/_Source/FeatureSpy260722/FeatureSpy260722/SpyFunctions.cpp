@@ -3,6 +3,7 @@
 #include <NXOpen/Edge.hxx>
 #include <NXOpen/Face.hxx>
 #include <vector>
+#include <algorithm>
 #include <NXOpen/NXObjectManager.hxx>
 
 
@@ -2941,677 +2942,6 @@ void CreateWallMillFeature_31(
 
 }
 
-//识别壁面和筋面的孔
-void WallAndRibMillRecognition(std::vector<Face*>AllFaces, std::vector<Face*>&LeftSealHole_FaceVector
-	, std::vector<Face*>&SealFace_WallNormalHole, std::vector<Face*>&SealFace_WallCircleCombineHole
-	, std::vector<Face*>&SealFace_RibCombineHole)
-{
-	//===============================DEFINE PROGRESS Begin===================================================================
-	//char *library_name = "D:\\ug10\\UGII\\libdisp.dll";
-	//typedef void(*create_progress_bar)(int v1, bool v2, long *v3);//定义传参
-	//create_progress_bar MT_create_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_create_progress_bar@@YA_NH_NPEAJ@Z", (UF_load_f_p_t *)&MT_create_progress_bar);
-	//typedef void(*set_progress_pos)(long *v1, int v2);//定义传参
-	//set_progress_pos MT_set_progress_pos = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_pos@@YAXPEAJH@Z", (UF_load_f_p_t *)&MT_set_progress_pos);
-	//typedef void(*show_progress_bar)(long *v1);//定义传参
-	//show_progress_bar MT_show_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_show_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_show_progress_bar);
-	//typedef void(*set_progress_range)(long *v1, int v2, int v3);//定义传参
-	//set_progress_range MT_set_progress_range = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_range@@YAXPEAJHH@Z", (UF_load_f_p_t *)&MT_set_progress_range);
-	//typedef __int64(*ask_progress_cue_context)(void);//定义传参
-	//ask_progress_cue_context MT_ask_progress_cue_context = NULL;
-	//UF_load_library(library_name, "?MT_ask_progress_cue_context@@YAHXZ", (UF_load_f_p_t *)&MT_ask_progress_cue_context);
-	//typedef __int64(*delete_progress_bar)(long *v1);//定义传参
-	//delete_progress_bar MT_delete_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_delete_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_delete_progress_bar);
-	//typedef __int64(*set_progress_text)(long *v1, char *v2, bool v3);//定义传参
-	//set_progress_text MT_set_progress_text = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_text@@YAXPEAJPEAD_N@Z", (UF_load_f_p_t *)&MT_set_progress_text);
-	//if (MT_ask_progress_cue_context == NULL || MT_create_progress_bar == NULL || MT_show_progress_bar == NULL
-	//	|| MT_set_progress_text == NULL || MT_set_progress_range == NULL || MT_set_progress_pos == NULL
-	//	|| MT_delete_progress_bar == NULL)
-	//{
-	//	uc1601("进度条报错提示", 1);
-	//	return;
-	//}
-
-	//__int64 cc = MT_ask_progress_cue_context();
-	//long aa = 0;
-	//MT_create_progress_bar(cc, true, &aa);//true和false控制是否显示百分比数字
-	//MT_show_progress_bar(&aa);
-	//MT_set_progress_text(&aa, "Loading", true);//此处用中文好像不显示
-
-	//int num0=AllFaces.size()-1;
-	//MT_set_progress_range(&aa, 0, num0);
-	//int NowNum=0;
-	//===============================DEFINE PROGRESS END===================================================================
-	for (std::vector<Face*>::size_type i = 0; i != AllFaces.size(); i++)
-	{
-		/*MT_set_progress_pos(&aa, NowNum++);*/
-		/*UF_UI_set_status("壁面和筋面孔特征识别");*/
-		Face*EachFace;
-		EachFace = AllFaces[i];
-
-		
-
-		std::vector<Face*>EachAd_FaceVector;
-		get_Adjacent_Faces(EachFace, EachAd_FaceVector); //得到当前面的相邻面
-
-		int type = 0, type1 = 0;       //判断面类型
-		int norm_dir = 0, norm_dir1 = 0;   //-1=外R，0=内R
-		double point[3], point1[3];  //轴中心 点
-		double dir[3], dir1[3];    //轴方向
-		double box[6], box1[6];    //极点坐标
-		double radius, radius1;    //半径 圆锥=最小半径 + 最大半径 /2
-		double rad_data, rad_data1;
-
-		UF_MODL_ask_face_data(EachAd_FaceVector[0]->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
-		UF_MODL_ask_face_data(EachAd_FaceVector[1]->Tag(), &type1, point1, dir1, box1, &radius1, &rad_data1, &norm_dir1);
-
-		Face*TopFace; Face*BottomFace;
-		//判断壁面普通孔  //加上面 的类型圆柱圆锥面，去除两端平面
-
-		if (radius>200 && radius1>200)
-		{
-			//UF_DISP_set_highlight(EachFace->Tag(),1);
-			SealFace_WallNormalHole.push_back(EachFace);
-			continue;
-		}
-
-		std::vector<Edge*>EachFace_EdgeVector;
-
-			
-
-		Edge*FullCircleEdge;//种子面的完整圆弧边
-		EachFace_EdgeVector = EachFace->GetEdges();
-
-		//if (EachFace_EdgeVector.size() != 2) //增大容错
-		//{
-		//	continue;
-		//}
-
-
-		int FullNum = 0;
-		for (std::vector<Edge*>::size_type j = 0; j != EachFace_EdgeVector.size(); j++)
-		{
-			if (IsCircleEdgeComplete(EachFace_EdgeVector[j]))
-			{
-				FullNum++;
-				FullCircleEdge = EachFace_EdgeVector[j];
-			}
-		}
-		if (FullNum != 1)//这里要求必须是"单侧"完整圆弧
-		{
-			continue;
-		}
-
-		Face *MidPlanar;
-		GetOneAdjacentFace(FullCircleEdge, EachFace, MidPlanar);
-
-		if (MidPlanar->SolidFaceType() != Face::FaceTypePlanar)
-		{
-			continue;
-		}
-
-		Face*CircleFace;
-		Get_Next_Face(MidPlanar, EachFace, CircleFace);
-		if (CircleFace == MidPlanar)
-		{
-			continue;
-		}
-
-		double CircleRad;
-		get_face_maxRad(CircleFace, CircleRad);
-		if (CircleRad>3)
-		{
-			continue;
-		}
-		Face*BigCylinderFace;
-		Get_Next_Face(CircleFace, MidPlanar, BigCylinderFace);
-		if (BigCylinderFace->SolidFaceType() == Face::FaceTypeCylindrical)
-		{
-			SealFace_WallCircleCombineHole.push_back(EachFace);
-		}
-		else if (BigCylinderFace->SolidFaceType() == Face::FaceTypeConical)
-		{
-			double Rad;
-			double Rad1;
-			get_face_maxRad(CircleFace, Rad);
-			get_face_maxRad(BigCylinderFace, Rad1);
-			std::vector<Edge*>Big_EdgeVector;
-			Big_EdgeVector = BigCylinderFace->GetEdges();
-			if (Rad<3 && Rad1>100)//限制倒圆角面必须曲率小.同时筋顶面曲率一定要大
-			{
-				SealFace_RibCombineHole.push_back(EachFace);
-			}
-		}
-	}
-	RemoveFaceVectorInFaceVector(SealFace_RibCombineHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_WallCircleCombineHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_WallNormalHole, AllFaces);
-	for (std::vector<Face*>::size_type i = 0; i != AllFaces.size(); i++)
-	{
-		LeftSealHole_FaceVector.push_back(AllFaces[i]);
-	}
-
-	//MT_delete_progress_bar(&aa);//删除进度条
-	//UF_unload_library(library_name);
-}
-
-//创建壁面和筋面孔特征
-void CreateWallAndRibMillFeature(std::vector<NXOpen::Face*>SealFace_WallNormalHole, std::vector<NXOpen::Face*>SealFace_WallCircleCombineHole,
-	std::vector<NXOpen::Face*>SealFace_RibCombineHole,
-	std::vector<WallNormalHole*>&Feature_WallNormalHole,
-	std::vector<WallCircleCombineHole *>&Feature_WallCircleCombineHole,
-	std::vector<RibCombineHole*>&Feature_RibCombineHole)
-{
-	//===============================DEFINE PROGRESS Begin===================================================================
-	//char *library_name = "D:\\ug10\\UGII\\libdisp.dll";
-	//typedef void(*create_progress_bar)(int v1, bool v2, long *v3);//定义传参
-	//create_progress_bar MT_create_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_create_progress_bar@@YA_NH_NPEAJ@Z", (UF_load_f_p_t *)&MT_create_progress_bar);
-	//typedef void(*set_progress_pos)(long *v1, int v2);//定义传参
-	//set_progress_pos MT_set_progress_pos = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_pos@@YAXPEAJH@Z", (UF_load_f_p_t *)&MT_set_progress_pos);
-	//typedef void(*show_progress_bar)(long *v1);//定义传参
-	//show_progress_bar MT_show_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_show_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_show_progress_bar);
-	//typedef void(*set_progress_range)(long *v1, int v2, int v3);//定义传参
-	//set_progress_range MT_set_progress_range = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_range@@YAXPEAJHH@Z", (UF_load_f_p_t *)&MT_set_progress_range);
-	//typedef __int64(*ask_progress_cue_context)(void);//定义传参
-	//ask_progress_cue_context MT_ask_progress_cue_context = NULL;
-	//UF_load_library(library_name, "?MT_ask_progress_cue_context@@YAHXZ", (UF_load_f_p_t *)&MT_ask_progress_cue_context);
-	//typedef __int64(*delete_progress_bar)(long *v1);//定义传参
-	//delete_progress_bar MT_delete_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_delete_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_delete_progress_bar);
-	//typedef __int64(*set_progress_text)(long *v1, char *v2, bool v3);//定义传参
-	//set_progress_text MT_set_progress_text = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_text@@YAXPEAJPEAD_N@Z", (UF_load_f_p_t *)&MT_set_progress_text);
-	//if (MT_ask_progress_cue_context == NULL || MT_create_progress_bar == NULL || MT_show_progress_bar == NULL
-	//	|| MT_set_progress_text == NULL || MT_set_progress_range == NULL || MT_set_progress_pos == NULL
-	//	|| MT_delete_progress_bar == NULL)
-	//{
-	//	uc1601("进度条报错提示", 1);
-	//	return;
-	//}
-
-	//__int64 cc = MT_ask_progress_cue_context();
-	//long aa = 0;
-	//MT_create_progress_bar(cc, true, &aa);//true和false控制是否显示百分比数字
-	//MT_show_progress_bar(&aa);
-	//MT_set_progress_text(&aa, "Loading", true);//此处用中文好像不显示
-	//int num0=SealFace_WallNromalHole.size()+SealFace_WallCircleCombineHole.size()+SealFace_RibCombineHole.size();
-	//MT_set_progress_range(&aa, 0, num0);
-	//int NowNum=0;
-	//===============================DEFINE PROGRESS END===================================================================
-	for (std::vector<Face*>::size_type i = 0; i != SealFace_WallNormalHole.size(); i++)
-	{
-		/*MT_set_progress_pos(&aa, NowNum++);*/
-		/*UF_UI_set_status("孔特征");*/
-		Face *EachFace;
-		EachFace = SealFace_WallNormalHole[i];
-
-		std::vector<Face*>EachAd_FaceVector;
-		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
-		if (EachAd_FaceVector.size() != 2)
-		{
-			continue;
-		}
-		int type = 0, type1 = 0;       //判断面类型
-		int norm_dir = 0, norm_dir1 = 0;   //-1=外R，0=内R
-		double point[3], point1[3];  //轴中心 点
-		double dir[3], dir1[3];    //轴方向
-		double box[6], box1[6];    //极点坐标
-		double radius, radius1;    //半径 圆锥=最小半径 + 最大半径 /2
-		double rad_data, rad_data1;
-
-		UF_MODL_ask_face_data(EachAd_FaceVector[0]->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
-		UF_MODL_ask_face_data(EachAd_FaceVector[1]->Tag(), &type1, point1, dir1, box1, &radius1, &rad_data1, &norm_dir1);
-
-		Face *TopFace; Face *BottomFace;
-		//判断壁面普通孔  //加上面 的类型圆柱圆锥面，去除两端平面
-
-		if (radius>200 && radius1>200)
-		{
-			if (radius > radius1)
-			{
-				TopFace = EachAd_FaceVector[0];
-				BottomFace = EachAd_FaceVector[1];
-			}
-			else
-			{
-				TopFace = EachAd_FaceVector[1];
-				BottomFace = EachAd_FaceVector[0];
-			}
-		}
-		WallNormalHole *Feature = new WallNormalHole;
-		Feature->TopFaceVector.push_back(TopFace);
-		Feature->InWallVector.push_back(EachFace);
-		Feature->BottomFaceVector.push_back(BottomFace);
-		Feature_WallNormalHole.push_back(Feature);
-	}
-
-
-	for (std::vector<Face*>::size_type i = 0; i != SealFace_WallCircleCombineHole.size(); i++)
-	{
-		//MT_set_progress_pos(&aa, NowNum++);
-		Face *EachFace;
-		Face *TopFace;
-		Face *TopInWall;
-		Face *Circle;
-		Face *Planer;
-		Face *BottomFace;
-		EachFace = SealFace_WallCircleCombineHole[i];
-		std::vector<Edge*>EachFace_EdgeVector;
-		EachFace_EdgeVector = EachFace->GetEdges();
-		if (EachFace_EdgeVector.size() != 2)//种子面必须时两个边
-		{
-			continue;
-		}
-
-		Edge *RightEdge; Edge *WrongEdge;
-		if (IsCircleEdgeComplete(EachFace_EdgeVector[0]))
-		{
-			RightEdge = EachFace_EdgeVector[0]; WrongEdge = EachFace_EdgeVector[1];
-		}
-		else if (IsCircleEdgeComplete(EachFace_EdgeVector[1]))
-		{
-			RightEdge = EachFace_EdgeVector[1]; WrongEdge = EachFace_EdgeVector[0];
-		}
-		else
-		{
-			continue;//找到正确的边，否则就不构建特征了
-		}
-
-		GetOneAdjacentFace(WrongEdge, EachFace, BottomFace);
-		GetOneAdjacentFace(RightEdge, EachFace, Planer);
-		Get_Next_Face(Planer, EachFace, Circle);
-		if (Circle == Planer) { continue; }
-		Get_Next_Face(Circle, Planer, TopInWall);
-		if (TopInWall == Circle){ continue; }
-		Get_Next_Face(TopInWall, Circle, TopFace);
-		if (TopFace == TopInWall){ continue; }
-
-		WallCircleCombineHole *Feature = new WallCircleCombineHole;
-		Feature->TopFaceVector.push_back(TopFace);
-		Feature->TopInWallVector.push_back(TopInWall);
-		Feature->CircleVector.push_back(Circle);
-		Feature->PlanerVector.push_back(Planer);
-		Feature->BottomInWallVector.push_back(EachFace);
-		Feature->BottomFaceVector.push_back(BottomFace);
-		Feature_WallCircleCombineHole.push_back(Feature);//test ok
-	}
-
-	for (std::vector<Face*>::size_type i = 0; i != SealFace_RibCombineHole.size(); i++)
-	{
-		//MT_set_progress_pos(&aa, NowNum++);
-		Face*EachFace;
-		EachFace = SealFace_RibCombineHole[i];
-		Face* TopFace;
-		Face* Circle;
-		Face* Planer;
-		Face* Right;
-		Face* Right1;
-		Face* Right2;
-		Face* BottomFace;
-
-		std::vector<Edge*>EachFace_EdgeVector;
-		EachFace_EdgeVector = EachFace->GetEdges();
-		Edge*RightEdge; std::vector<Edge*>WrongEdgeVector;
-		if (EachFace_EdgeVector.size()<2)
-		{
-			continue;
-		}
-
-		for (std::vector<Edge*>::size_type j = 0; j != EachFace_EdgeVector.size(); j++)
-		{
-			if (IsCircleEdgeComplete(EachFace_EdgeVector[j]))
-			{
-				//UF_DISP_set_highlight(EachFace_EdgeVector[j]->Tag(),1);
-				RightEdge = EachFace_EdgeVector[j];
-			}
-			else if (IsCircleEdgeComplete(EachFace_EdgeVector[j]) == 0)
-			{
-				//UF_DISP_set_highlight(EachFace_EdgeVector[j]->Tag(),1);
-				WrongEdgeVector.push_back(EachFace_EdgeVector[j]);
-			}
-		}
-
-		//这里开始往下找
-		if (WrongEdgeVector.size() == 1)
-		{
-			//UF_DISP_set_highlight(WrongEdgeVector[0]->Tag(),1);
-			//UF_DISP_set_highlight(EachFace->Tag(),1);
-			GetOneAdjacentFace(WrongEdgeVector[0], EachFace, Right);//这里不太懂为什么Right不能使用容器？？？？？？？？
-			Get_Next_Face(Right, EachFace, BottomFace);
-			if (BottomFace == Right){ continue; }
-
-			//这里继续向上找
-			GetOneAdjacentFace(RightEdge, EachFace, Planer);
-			Get_Next_Face(Planer, EachFace, Circle);
-			if (Circle == Planer){ continue; }
-			Get_Next_Face(Circle, Planer, TopFace);
-			if (TopFace == Circle){ continue; }
-
-			RibCombineHole *Feature = new RibCombineHole;
-			Feature->TopFaceVector.push_back(TopFace);
-			Feature->CircleVector.push_back(Circle);
-			Feature->PlanerVector.push_back(Planer);
-			Feature->InWallVector.push_back(EachFace);
-			Feature->RightVector.push_back(Right);
-			Feature->BottomFaceVector.push_back(BottomFace);
-			Feature_RibCombineHole.push_back(Feature);
-		}
-		else if (WrongEdgeVector.size() == 2)
-		{
-
-			std::vector<Face*>TempFaceVector;
-			GetOneAdjacentFace(WrongEdgeVector[0], EachFace, Right1);
-			GetOneAdjacentFace(WrongEdgeVector[1], EachFace, Right2);
-			get_Adjacent_Faces(Right1, TempFaceVector);
-			for (std::vector<Face*>::size_type t = 0; t != TempFaceVector.size(); t++)
-			{
-				if (TempFaceVector[t] != EachFace&&TempFaceVector[t] != Right2)
-				{
-					BottomFace = TempFaceVector[t];
-				}
-			}
-			//这里继续向上找
-			GetOneAdjacentFace(RightEdge, EachFace, Planer);
-			Get_Next_Face(Planer, EachFace, Circle);
-			if (Circle == Planer){ continue; }
-			Get_Next_Face(Circle, Planer, TopFace);
-			if (TopFace == Circle){ continue; }
-
-			RibCombineHole *Feature = new RibCombineHole;
-			Feature->TopFaceVector.push_back(TopFace);
-			Feature->CircleVector.push_back(Circle);
-			Feature->PlanerVector.push_back(Planer);
-			Feature->InWallVector.push_back(EachFace);
-			Feature->RightVector.push_back(Right1);
-			Feature->RightVector.push_back(Right2);
-			Feature->BottomFaceVector.push_back(BottomFace);
-			Feature_RibCombineHole.push_back(Feature);
-		}
-	}
-	//MT_delete_progress_bar(&aa);//删除进度条
-	//UF_unload_library(library_name);
-
-}
-
-//凸台非复合孔的识别
-void BossHoleRecognition1(std::vector<Face*>AllFaces, std::vector<Face*>&LeftSealHole_FaceVector,
-	std::vector<NXOpen::Face*>&SealFace_BossNormalHole,//凸台通孔
-	std::vector<NXOpen::Face*>&SealFace_BossOneRightHole,//凸台单侧直角通孔
-	std::vector<NXOpen::Face*>&SealFace_BossOneCircleHole,//凸台单侧圆角通孔
-	std::vector<NXOpen::Face*>&SealFace_BossDoubleRightHole,//凸台双侧直角通孔
-	std::vector<NXOpen::Face*>&SealFace_BossDoubleCircleHole,//凸台双侧圆角通孔
-	std::vector<NXOpen::Face*>&SealFace_BossOneRightOneCircleHole,//凸台单侧直角单侧圆角通孔)
-	std::vector<NXOpen::Face*>&SealFace_BossNormalBlindHole,//凸台无倒角盲孔
-	std::vector<NXOpen::Face*>&SealFace_BossRightBlindHole)//凸台倒斜角盲孔)
-{
-	//===============================DEFINE PROGRESS Begin===================================================================
-	//char *library_name = "D:\\ug10\\UGII\\libdisp.dll";
-	//typedef void(*create_progress_bar)(int v1, bool v2, long *v3);//定义传参
-	//create_progress_bar MT_create_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_create_progress_bar@@YA_NH_NPEAJ@Z", (UF_load_f_p_t *)&MT_create_progress_bar);
-	//typedef void(*set_progress_pos)(long *v1, int v2);//定义传参
-	//set_progress_pos MT_set_progress_pos = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_pos@@YAXPEAJH@Z", (UF_load_f_p_t *)&MT_set_progress_pos);
-	//typedef void(*show_progress_bar)(long *v1);//定义传参
-	//show_progress_bar MT_show_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_show_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_show_progress_bar);
-	//typedef void(*set_progress_range)(long *v1, int v2, int v3);//定义传参
-	//set_progress_range MT_set_progress_range = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_range@@YAXPEAJHH@Z", (UF_load_f_p_t *)&MT_set_progress_range);
-	//typedef __int64(*ask_progress_cue_context)(void);//定义传参
-	//ask_progress_cue_context MT_ask_progress_cue_context = NULL;
-	//UF_load_library(library_name, "?MT_ask_progress_cue_context@@YAHXZ", (UF_load_f_p_t *)&MT_ask_progress_cue_context);
-	//typedef __int64(*delete_progress_bar)(long *v1);//定义传参
-	//delete_progress_bar MT_delete_progress_bar = NULL;
-	//UF_load_library(library_name, "?MT_delete_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_delete_progress_bar);
-	//typedef __int64(*set_progress_text)(long *v1, char *v2, bool v3);//定义传参
-	//set_progress_text MT_set_progress_text = NULL;
-	//UF_load_library(library_name, "?MT_set_progress_text@@YAXPEAJPEAD_N@Z", (UF_load_f_p_t *)&MT_set_progress_text);
-	//if (MT_ask_progress_cue_context == NULL || MT_create_progress_bar == NULL || MT_show_progress_bar == NULL
-	//	|| MT_set_progress_text == NULL || MT_set_progress_range == NULL || MT_set_progress_pos == NULL
-	//	|| MT_delete_progress_bar == NULL)
-	//{
-	//	uc1601("进度条报错提示", 1);
-	//	return;
-	//}
-
-	//__int64 cc = MT_ask_progress_cue_context();
-	//long aa = 0;
-	//MT_create_progress_bar(cc, true, &aa);//true和false控制是否显示百分比数字
-	//MT_show_progress_bar(&aa);
-	//MT_set_progress_text(&aa, "Loading", true);//此处用中文好像不显示
-
-	//int num0= AllFaces.size();
-	//MT_set_progress_range(&aa, 0, num0);
-	//int NowNum=0;
-	//===============================DEFINE PROGRESS END===================================================================
-	for (std::vector<Face*>::size_type i = 0; i != AllFaces.size(); i++)
-	{
-		/*MT_set_progress_pos(&aa, NowNum++);*/
-		/*UF_UI_set_status("凸台单侧孔特征识别");*/
-		Face*EachFace;
-		EachFace = AllFaces[i];
-
-		std::vector<Edge*>EachFace_EdgeVector;
-		EachFace_EdgeVector = EachFace->GetEdges();
-		if (EachFace_EdgeVector.size() != 2)
-		{
-			/*LeftSealHole_FaceVector.push_back(EachFace);*/
-			continue;
-		}//凸台孔种子面的边必须是两个
-		
-		/*UF_OBJ_set_color(EachFace->Tag(), 50);*/
-
-
-		Edge*RightEdge; Edge*WrongEdge;
-		//这里是找寻外侧和内侧边   直角边有整圆，圆角边没有
-		if (IsCircleEdgeComplete(EachFace_EdgeVector[0]) == 0 && IsCircleEdgeComplete(EachFace_EdgeVector[1]) == 0)//两侧均为不完整圆弧
-		{
-			/*UF_OBJ_set_color(EachFace->Tag(), 30);*/
-			continue;
-		}
-
-		
-
-		else if (IsCircleEdgeComplete(EachFace_EdgeVector[0]) && IsCircleEdgeComplete(EachFace_EdgeVector[1]))//两侧均为完整圆弧
-		{
-			
-
-			//双侧直角，边中心点与坐标原点距离找寻外侧和内侧边 
-			double point[3]; point[0] = 0.0; point[1] = 0.0; point[2] = 0.0;
-			UF_EVAL_arc_t arc_1;
-			UF_EVAL_arc_t arc_2;//定义圆
-			UF_EVAL_p_t evaluator_1 = NULL;
-			UF_EVAL_p_t evaluator_2 = NULL;
-			double distance1 = 0; double distance2 = 0;
-			UF_EVAL_initialize(EachFace_EdgeVector[0]->Tag(), &evaluator_1);
-			UF_EVAL_initialize(EachFace_EdgeVector[1]->Tag(), &evaluator_2);
-			UF_EVAL_ask_arc(evaluator_1, &arc_1);
-			UF_EVAL_ask_arc(evaluator_2, &arc_2);
-			UF_VEC3_distance(arc_1.center, point, &distance1);//把两个点的连线距离赋值到cydistance1里面
-			UF_VEC3_distance(arc_2.center, point, &distance2);
-			if (distance1>distance2)
-			{
-				RightEdge = EachFace_EdgeVector[0];
-				WrongEdge = EachFace_EdgeVector[1];
-			}
-			else
-			{
-				RightEdge = EachFace_EdgeVector[1];
-				WrongEdge = EachFace_EdgeVector[0];
-			}
-		}
-		else  if (IsCircleEdgeComplete(EachFace_EdgeVector[0]) == 0 && IsCircleEdgeComplete(EachFace_EdgeVector[1]) == 1)//单侧完整圆弧
-		{
-			/*UF_OBJ_set_color(EachFace->Tag(), 70);*/
-			RightEdge = EachFace_EdgeVector[1];
-			WrongEdge = EachFace_EdgeVector[0];
-		}
-		else  if (IsCircleEdgeComplete(EachFace_EdgeVector[0]) == 1 && IsCircleEdgeComplete(EachFace_EdgeVector[1]) == 0)//单侧完整圆弧
-		{
-			/*UF_OBJ_set_color(EachFace->Tag(), 70);*/
-			RightEdge = EachFace_EdgeVector[0];
-			WrongEdge = EachFace_EdgeVector[1];
-		}
-
-		Face *InsideFace; Face *OutsideFace;//种子面的内外邻面
-		GetOneAdjacentFace(WrongEdge, EachFace, InsideFace);
-		GetOneAdjacentFace(RightEdge, EachFace, OutsideFace);
-
-		if (OutsideFace->SolidFaceType() == Face::FaceTypeConical)
-		{
-			if (InsideFace->SolidFaceType() == Face::FaceTypePlanar)
-			{
-				SealFace_BossOneRightHole.push_back(EachFace);//凸台单侧直角通孔
-			}
-			else if (InsideFace->SolidFaceType() == Face::FaceTypeConical || InsideFace->SolidFaceType() == Face::FaceTypeCylindrical ||
-				InsideFace->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-				InsideFace->SolidFaceType() == Face::FaceTypeParametric || InsideFace->SolidFaceType() == Face::FaceTypeBlending)
-			{
-				double Rad;
-				get_face_maxRad(InsideFace, Rad);
-				if (Rad>100)
-				{
-					SealFace_BossOneRightHole.push_back(EachFace);//凸台单侧直角通孔
-				}
-				else
-				{
-					if (InsideFace->SolidFaceType() == Face::FaceTypeConical)
-					{
-						std::vector<Edge*> BlindConcialEdge;
-						BlindConcialEdge.clear();
-						BlindConcialEdge = InsideFace->GetEdges();
-						if (BlindConcialEdge.size() == 1)
-						{
-							SealFace_BossRightBlindHole.push_back(EachFace);//凸台倒斜角盲孔)
-						}
-						else
-						{
-							SealFace_BossDoubleRightHole.push_back(EachFace);//凸台双侧直角通孔
-						}
-					}
-					else if (InsideFace->SolidFaceType() == Face::FaceTypeParametric)
-					{
-						SealFace_BossDoubleRightHole.push_back(EachFace);//凸台双侧直角通孔
-					}
-					else if (InsideFace->SolidFaceType() == Face::FaceTypeBlending)
-					{
-						SealFace_BossOneRightOneCircleHole.push_back(EachFace);//凸台单侧直角单侧圆角通孔)
-					}
-				}
-			}
-		}
-
-		else if (OutsideFace->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution)
-		{
-			if (InsideFace->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
-				InsideFace->SolidFaceType() == Face::FaceTypeBlending)
-			{
-				SealFace_BossDoubleCircleHole.push_back(EachFace);//凸台双侧圆角通孔
-			}
-			else if (InsideFace->SolidFaceType() == Face::FaceTypeConical ||
-				InsideFace->SolidFaceType() == Face::FaceTypeCylindrical)
-			{//圆锥可能是直角面，构成单侧直角单侧圆角
-				double rad;
-				get_face_maxRad(InsideFace, rad);
-
-				if (rad <100)
-				{
-					SealFace_BossOneRightOneCircleHole.push_back(EachFace);//凸台单侧直角单侧圆角通孔
-				}
-			}
-		}
-		else if (OutsideFace->SolidFaceType() == Face::FaceTypePlanar)
-		{
-			Face*TempFace;
-			Get_Next_Face(OutsideFace, EachFace, TempFace);
-			if (TempFace != OutsideFace)
-			{
-				int type = 0;       //判断面类型
-				int norm_dir = 0;   //-1=外R，0=内R
-				double point[3];  //轴中心 点
-				double dir[3];    //轴方向
-				double box[6];    //极点坐标
-				double radius;    //半径 圆锥=最小半径 + 最大半径 /2
-				double rad_data;
-
-				UF_MODL_ask_face_data(TempFace->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
-
-				if (type == 16 && norm_dir == -1)
-				{
-					continue;
-				}//排除复合无圆角孔
-				if (type == 19)
-				{
-					continue;//多层孔
-				}
-			}
-			if (InsideFace->SolidFaceType() == Face::FaceTypePlanar)
-			{
-
-				std::vector<Edge*> PlannerFaceEdge;
-				PlannerFaceEdge.clear();
-				PlannerFaceEdge = InsideFace->GetEdges();
-				if (PlannerFaceEdge.size() < 3)//排除外宽内窄孔上顶面
-				{
-					continue;
-				}//排除复合无圆角孔
-
-				SealFace_BossNormalHole.push_back(EachFace);
-
-			}
-
-			else if (InsideFace->SolidFaceType() == Face::FaceTypeCylindrical ||
-				InsideFace->SolidFaceType() == Face::FaceTypeConical)
-			{
-
-				std::vector<Edge*> ConcialFaceEdge;
-				ConcialFaceEdge = InsideFace->GetEdges();
-				if (ConcialFaceEdge.size() == 2)
-				{
-					continue;
-				}
-
-				else if (ConcialFaceEdge.size() == 1)//有可能外平面内侧倒直角，现在还没有
-				{
-					SealFace_BossNormalBlindHole.push_back(EachFace);
-				}
-				else
-				{
-					SealFace_BossNormalHole.push_back(EachFace);
-				}
-
-			}
-		}
-
-	}
-
-	RemoveFaceVectorInFaceVector(SealFace_BossNormalHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_BossOneRightHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_BossOneCircleHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_BossOneRightOneCircleHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_BossDoubleRightHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_BossDoubleCircleHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_BossNormalBlindHole, AllFaces);
-	RemoveFaceVectorInFaceVector(SealFace_BossRightBlindHole, AllFaces);
-
-	for (std::vector<Face*>::size_type i = 0; i != AllFaces.size(); i++)
-	{
-		LeftSealHole_FaceVector.push_back(AllFaces[i]);
-	}
-
-	//MT_delete_progress_bar(&aa);//删除进度条
-	//UF_unload_library(library_name);
-}
 
 
 //--------------------------------------------31项目法兰四角孔识别--------------------------------------------
@@ -4378,6 +3708,1949 @@ void CreateFlangeCenterHoleFeature_31(
         Feature_FlangeCenterHole_31.push_back(Feature_31);
     }
 }
+
+
+
+
+
+
+
+
+
+//^^^-----------------------------------------31项目--------------------------------------------
+
+
+//识别壁面和筋面的孔
+void WallAndRibMillRecognition(std::vector<Face*>AllFaces, std::vector<Face*>&LeftSealHole_FaceVector
+	, std::vector<Face*>&SealFace_WallNormalHole, std::vector<Face*>&SealFace_WallCircleCombineHole
+	, std::vector<Face*>&SealFace_RibCombineHole)
+{
+	//===============================DEFINE PROGRESS Begin===================================================================
+	//char *library_name = "D:\\ug10\\UGII\\libdisp.dll";
+	//typedef void(*create_progress_bar)(int v1, bool v2, long *v3);//定义传参
+	//create_progress_bar MT_create_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_create_progress_bar@@YA_NH_NPEAJ@Z", (UF_load_f_p_t *)&MT_create_progress_bar);
+	//typedef void(*set_progress_pos)(long *v1, int v2);//定义传参
+	//set_progress_pos MT_set_progress_pos = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_pos@@YAXPEAJH@Z", (UF_load_f_p_t *)&MT_set_progress_pos);
+	//typedef void(*show_progress_bar)(long *v1);//定义传参
+	//show_progress_bar MT_show_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_show_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_show_progress_bar);
+	//typedef void(*set_progress_range)(long *v1, int v2, int v3);//定义传参
+	//set_progress_range MT_set_progress_range = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_range@@YAXPEAJHH@Z", (UF_load_f_p_t *)&MT_set_progress_range);
+	//typedef __int64(*ask_progress_cue_context)(void);//定义传参
+	//ask_progress_cue_context MT_ask_progress_cue_context = NULL;
+	//UF_load_library(library_name, "?MT_ask_progress_cue_context@@YAHXZ", (UF_load_f_p_t *)&MT_ask_progress_cue_context);
+	//typedef __int64(*delete_progress_bar)(long *v1);//定义传参
+	//delete_progress_bar MT_delete_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_delete_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_delete_progress_bar);
+	//typedef __int64(*set_progress_text)(long *v1, char *v2, bool v3);//定义传参
+	//set_progress_text MT_set_progress_text = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_text@@YAXPEAJPEAD_N@Z", (UF_load_f_p_t *)&MT_set_progress_text);
+	//if (MT_ask_progress_cue_context == NULL || MT_create_progress_bar == NULL || MT_show_progress_bar == NULL
+	//	|| MT_set_progress_text == NULL || MT_set_progress_range == NULL || MT_set_progress_pos == NULL
+	//	|| MT_delete_progress_bar == NULL)
+	//{
+	//	uc1601("进度条报错提示", 1);
+	//	return;
+	//}
+
+	//__int64 cc = MT_ask_progress_cue_context();
+	//long aa = 0;
+	//MT_create_progress_bar(cc, true, &aa);//true和false控制是否显示百分比数字
+	//MT_show_progress_bar(&aa);
+	//MT_set_progress_text(&aa, "Loading", true);//此处用中文好像不显示
+
+	//int num0=AllFaces.size()-1;
+	//MT_set_progress_range(&aa, 0, num0);
+	//int NowNum=0;
+	//===============================DEFINE PROGRESS END===================================================================
+	for (std::vector<Face*>::size_type i = 0; i != AllFaces.size(); i++)
+	{
+		/*MT_set_progress_pos(&aa, NowNum++);*/
+		/*UF_UI_set_status("壁面和筋面孔特征识别");*/
+		Face*EachFace;
+		EachFace = AllFaces[i];
+
+		
+
+		std::vector<Face*>EachAd_FaceVector;
+		get_Adjacent_Faces(EachFace, EachAd_FaceVector); //得到当前面的相邻面
+
+		int type = 0, type1 = 0;       //判断面类型
+		int norm_dir = 0, norm_dir1 = 0;   //-1=外R，0=内R
+		double point[3], point1[3];  //轴中心 点
+		double dir[3], dir1[3];    //轴方向
+		double box[6], box1[6];    //极点坐标
+		double radius, radius1;    //半径 圆锥=最小半径 + 最大半径 /2
+		double rad_data, rad_data1;
+
+		UF_MODL_ask_face_data(EachAd_FaceVector[0]->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
+		UF_MODL_ask_face_data(EachAd_FaceVector[1]->Tag(), &type1, point1, dir1, box1, &radius1, &rad_data1, &norm_dir1);
+
+		Face*TopFace; Face*BottomFace;
+		//判断壁面普通孔  //加上面 的类型圆柱圆锥面，去除两端平面
+
+		if (radius>200 && radius1>200)
+		{
+			//UF_DISP_set_highlight(EachFace->Tag(),1);
+			SealFace_WallNormalHole.push_back(EachFace);
+			continue;
+		}
+
+		std::vector<Edge*>EachFace_EdgeVector;
+
+			
+
+		Edge*FullCircleEdge;//种子面的完整圆弧边
+		EachFace_EdgeVector = EachFace->GetEdges();
+
+		//if (EachFace_EdgeVector.size() != 2) //增大容错
+		//{
+		//	continue;
+		//}
+
+
+		int FullNum = 0;
+		for (std::vector<Edge*>::size_type j = 0; j != EachFace_EdgeVector.size(); j++)
+		{
+			if (IsCircleEdgeComplete(EachFace_EdgeVector[j]))
+			{
+				FullNum++;
+				FullCircleEdge = EachFace_EdgeVector[j];
+			}
+		}
+		if (FullNum != 1)//这里要求必须是"单侧"完整圆弧
+		{
+			continue;
+		}
+
+		Face *MidPlanar;
+		GetOneAdjacentFace(FullCircleEdge, EachFace, MidPlanar);
+
+		if (MidPlanar->SolidFaceType() != Face::FaceTypePlanar)
+		{
+			continue;
+		}
+
+		Face*CircleFace;
+		Get_Next_Face(MidPlanar, EachFace, CircleFace);
+		if (CircleFace == MidPlanar)
+		{
+			continue;
+		}
+
+		double CircleRad;
+		get_face_maxRad(CircleFace, CircleRad);
+		if (CircleRad>3)
+		{
+			continue;
+		}
+		Face*BigCylinderFace;
+		Get_Next_Face(CircleFace, MidPlanar, BigCylinderFace);
+		if (BigCylinderFace->SolidFaceType() == Face::FaceTypeCylindrical)
+		{
+			SealFace_WallCircleCombineHole.push_back(EachFace);
+		}
+		else if (BigCylinderFace->SolidFaceType() == Face::FaceTypeConical)
+		{
+			double Rad;
+			double Rad1;
+			get_face_maxRad(CircleFace, Rad);
+			get_face_maxRad(BigCylinderFace, Rad1);
+			std::vector<Edge*>Big_EdgeVector;
+			Big_EdgeVector = BigCylinderFace->GetEdges();
+			if (Rad<3 && Rad1>100)//限制倒圆角面必须曲率小.同时筋顶面曲率一定要大
+			{
+				SealFace_RibCombineHole.push_back(EachFace);
+			}
+		}
+	}
+	RemoveFaceVectorInFaceVector(SealFace_RibCombineHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_WallCircleCombineHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_WallNormalHole, AllFaces);
+	for (std::vector<Face*>::size_type i = 0; i != AllFaces.size(); i++)
+	{
+		LeftSealHole_FaceVector.push_back(AllFaces[i]);
+	}
+
+	//MT_delete_progress_bar(&aa);//删除进度条
+	//UF_unload_library(library_name);
+}
+
+//创建壁面和筋面孔特征
+void CreateWallAndRibMillFeature(std::vector<NXOpen::Face*>SealFace_WallNormalHole, std::vector<NXOpen::Face*>SealFace_WallCircleCombineHole,
+	std::vector<NXOpen::Face*>SealFace_RibCombineHole,
+	std::vector<WallNormalHole*>&Feature_WallNormalHole,
+	std::vector<WallCircleCombineHole *>&Feature_WallCircleCombineHole,
+	std::vector<RibCombineHole*>&Feature_RibCombineHole)
+{
+	//===============================DEFINE PROGRESS Begin===================================================================
+	//char *library_name = "D:\\ug10\\UGII\\libdisp.dll";
+	//typedef void(*create_progress_bar)(int v1, bool v2, long *v3);//定义传参
+	//create_progress_bar MT_create_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_create_progress_bar@@YA_NH_NPEAJ@Z", (UF_load_f_p_t *)&MT_create_progress_bar);
+	//typedef void(*set_progress_pos)(long *v1, int v2);//定义传参
+	//set_progress_pos MT_set_progress_pos = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_pos@@YAXPEAJH@Z", (UF_load_f_p_t *)&MT_set_progress_pos);
+	//typedef void(*show_progress_bar)(long *v1);//定义传参
+	//show_progress_bar MT_show_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_show_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_show_progress_bar);
+	//typedef void(*set_progress_range)(long *v1, int v2, int v3);//定义传参
+	//set_progress_range MT_set_progress_range = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_range@@YAXPEAJHH@Z", (UF_load_f_p_t *)&MT_set_progress_range);
+	//typedef __int64(*ask_progress_cue_context)(void);//定义传参
+	//ask_progress_cue_context MT_ask_progress_cue_context = NULL;
+	//UF_load_library(library_name, "?MT_ask_progress_cue_context@@YAHXZ", (UF_load_f_p_t *)&MT_ask_progress_cue_context);
+	//typedef __int64(*delete_progress_bar)(long *v1);//定义传参
+	//delete_progress_bar MT_delete_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_delete_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_delete_progress_bar);
+	//typedef __int64(*set_progress_text)(long *v1, char *v2, bool v3);//定义传参
+	//set_progress_text MT_set_progress_text = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_text@@YAXPEAJPEAD_N@Z", (UF_load_f_p_t *)&MT_set_progress_text);
+	//if (MT_ask_progress_cue_context == NULL || MT_create_progress_bar == NULL || MT_show_progress_bar == NULL
+	//	|| MT_set_progress_text == NULL || MT_set_progress_range == NULL || MT_set_progress_pos == NULL
+	//	|| MT_delete_progress_bar == NULL)
+	//{
+	//	uc1601("进度条报错提示", 1);
+	//	return;
+	//}
+
+	//__int64 cc = MT_ask_progress_cue_context();
+	//long aa = 0;
+	//MT_create_progress_bar(cc, true, &aa);//true和false控制是否显示百分比数字
+	//MT_show_progress_bar(&aa);
+	//MT_set_progress_text(&aa, "Loading", true);//此处用中文好像不显示
+	//int num0=SealFace_WallNromalHole.size()+SealFace_WallCircleCombineHole.size()+SealFace_RibCombineHole.size();
+	//MT_set_progress_range(&aa, 0, num0);
+	//int NowNum=0;
+	//===============================DEFINE PROGRESS END===================================================================
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_WallNormalHole.size(); i++)
+	{
+		/*MT_set_progress_pos(&aa, NowNum++);*/
+		/*UF_UI_set_status("孔特征");*/
+		Face *EachFace;
+		EachFace = SealFace_WallNormalHole[i];
+
+		std::vector<Face*>EachAd_FaceVector;
+		get_Adjacent_Faces(EachFace, EachAd_FaceVector);
+		if (EachAd_FaceVector.size() != 2)
+		{
+			continue;
+		}
+		int type = 0, type1 = 0;       //判断面类型
+		int norm_dir = 0, norm_dir1 = 0;   //-1=外R，0=内R
+		double point[3], point1[3];  //轴中心 点
+		double dir[3], dir1[3];    //轴方向
+		double box[6], box1[6];    //极点坐标
+		double radius, radius1;    //半径 圆锥=最小半径 + 最大半径 /2
+		double rad_data, rad_data1;
+
+		UF_MODL_ask_face_data(EachAd_FaceVector[0]->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
+		UF_MODL_ask_face_data(EachAd_FaceVector[1]->Tag(), &type1, point1, dir1, box1, &radius1, &rad_data1, &norm_dir1);
+
+		Face *TopFace; Face *BottomFace;
+		//判断壁面普通孔  //加上面 的类型圆柱圆锥面，去除两端平面
+
+		if (radius>200 && radius1>200)
+		{
+			if (radius > radius1)
+			{
+				TopFace = EachAd_FaceVector[0];
+				BottomFace = EachAd_FaceVector[1];
+			}
+			else
+			{
+				TopFace = EachAd_FaceVector[1];
+				BottomFace = EachAd_FaceVector[0];
+			}
+		}
+		WallNormalHole *Feature = new WallNormalHole;
+		Feature->TopFaceVector.push_back(TopFace);
+		Feature->InWallVector.push_back(EachFace);
+		Feature->BottomFaceVector.push_back(BottomFace);
+		Feature_WallNormalHole.push_back(Feature);
+	}
+
+
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_WallCircleCombineHole.size(); i++)
+	{
+		//MT_set_progress_pos(&aa, NowNum++);
+		Face *EachFace;
+		Face *TopFace;
+		Face *TopInWall;
+		Face *Circle;
+		Face *Planer;
+		Face *BottomFace;
+		EachFace = SealFace_WallCircleCombineHole[i];
+		std::vector<Edge*>EachFace_EdgeVector;
+		EachFace_EdgeVector = EachFace->GetEdges();
+		if (EachFace_EdgeVector.size() != 2)//种子面必须时两个边
+		{
+			continue;
+		}
+
+		Edge *RightEdge; Edge *WrongEdge;
+		if (IsCircleEdgeComplete(EachFace_EdgeVector[0]))
+		{
+			RightEdge = EachFace_EdgeVector[0]; WrongEdge = EachFace_EdgeVector[1];
+		}
+		else if (IsCircleEdgeComplete(EachFace_EdgeVector[1]))
+		{
+			RightEdge = EachFace_EdgeVector[1]; WrongEdge = EachFace_EdgeVector[0];
+		}
+		else
+		{
+			continue;//找到正确的边，否则就不构建特征了
+		}
+
+		GetOneAdjacentFace(WrongEdge, EachFace, BottomFace);
+		GetOneAdjacentFace(RightEdge, EachFace, Planer);
+		Get_Next_Face(Planer, EachFace, Circle);
+		if (Circle == Planer) { continue; }
+		Get_Next_Face(Circle, Planer, TopInWall);
+		if (TopInWall == Circle){ continue; }
+		Get_Next_Face(TopInWall, Circle, TopFace);
+		if (TopFace == TopInWall){ continue; }
+
+		WallCircleCombineHole *Feature = new WallCircleCombineHole;
+		Feature->TopFaceVector.push_back(TopFace);
+		Feature->TopInWallVector.push_back(TopInWall);
+		Feature->CircleVector.push_back(Circle);
+		Feature->PlanerVector.push_back(Planer);
+		Feature->BottomInWallVector.push_back(EachFace);
+		Feature->BottomFaceVector.push_back(BottomFace);
+		Feature_WallCircleCombineHole.push_back(Feature);//test ok
+	}
+
+	for (std::vector<Face*>::size_type i = 0; i != SealFace_RibCombineHole.size(); i++)
+	{
+		//MT_set_progress_pos(&aa, NowNum++);
+		Face*EachFace;
+		EachFace = SealFace_RibCombineHole[i];
+		Face* TopFace;
+		Face* Circle;
+		Face* Planer;
+		Face* Right;
+		Face* Right1;
+		Face* Right2;
+		Face* BottomFace;
+
+		std::vector<Edge*>EachFace_EdgeVector;
+		EachFace_EdgeVector = EachFace->GetEdges();
+		Edge*RightEdge; std::vector<Edge*>WrongEdgeVector;
+		if (EachFace_EdgeVector.size()<2)
+		{
+			continue;
+		}
+
+		for (std::vector<Edge*>::size_type j = 0; j != EachFace_EdgeVector.size(); j++)
+		{
+			if (IsCircleEdgeComplete(EachFace_EdgeVector[j]))
+			{
+				//UF_DISP_set_highlight(EachFace_EdgeVector[j]->Tag(),1);
+				RightEdge = EachFace_EdgeVector[j];
+			}
+			else if (IsCircleEdgeComplete(EachFace_EdgeVector[j]) == 0)
+			{
+				//UF_DISP_set_highlight(EachFace_EdgeVector[j]->Tag(),1);
+				WrongEdgeVector.push_back(EachFace_EdgeVector[j]);
+			}
+		}
+
+		//这里开始往下找
+		if (WrongEdgeVector.size() == 1)
+		{
+			//UF_DISP_set_highlight(WrongEdgeVector[0]->Tag(),1);
+			//UF_DISP_set_highlight(EachFace->Tag(),1);
+			GetOneAdjacentFace(WrongEdgeVector[0], EachFace, Right);//这里不太懂为什么Right不能使用容器？？？？？？？？
+			Get_Next_Face(Right, EachFace, BottomFace);
+			if (BottomFace == Right){ continue; }
+
+			//这里继续向上找
+			GetOneAdjacentFace(RightEdge, EachFace, Planer);
+			Get_Next_Face(Planer, EachFace, Circle);
+			if (Circle == Planer){ continue; }
+			Get_Next_Face(Circle, Planer, TopFace);
+			if (TopFace == Circle){ continue; }
+
+			RibCombineHole *Feature = new RibCombineHole;
+			Feature->TopFaceVector.push_back(TopFace);
+			Feature->CircleVector.push_back(Circle);
+			Feature->PlanerVector.push_back(Planer);
+			Feature->InWallVector.push_back(EachFace);
+			Feature->RightVector.push_back(Right);
+			Feature->BottomFaceVector.push_back(BottomFace);
+			Feature_RibCombineHole.push_back(Feature);
+		}
+		else if (WrongEdgeVector.size() == 2)
+		{
+
+			std::vector<Face*>TempFaceVector;
+			GetOneAdjacentFace(WrongEdgeVector[0], EachFace, Right1);
+			GetOneAdjacentFace(WrongEdgeVector[1], EachFace, Right2);
+			get_Adjacent_Faces(Right1, TempFaceVector);
+			for (std::vector<Face*>::size_type t = 0; t != TempFaceVector.size(); t++)
+			{
+				if (TempFaceVector[t] != EachFace&&TempFaceVector[t] != Right2)
+				{
+					BottomFace = TempFaceVector[t];
+				}
+			}
+			//这里继续向上找
+			GetOneAdjacentFace(RightEdge, EachFace, Planer);
+			Get_Next_Face(Planer, EachFace, Circle);
+			if (Circle == Planer){ continue; }
+			Get_Next_Face(Circle, Planer, TopFace);
+			if (TopFace == Circle){ continue; }
+
+			RibCombineHole *Feature = new RibCombineHole;
+			Feature->TopFaceVector.push_back(TopFace);
+			Feature->CircleVector.push_back(Circle);
+			Feature->PlanerVector.push_back(Planer);
+			Feature->InWallVector.push_back(EachFace);
+			Feature->RightVector.push_back(Right1);
+			Feature->RightVector.push_back(Right2);
+			Feature->BottomFaceVector.push_back(BottomFace);
+			Feature_RibCombineHole.push_back(Feature);
+		}
+	}
+	//MT_delete_progress_bar(&aa);//删除进度条
+	//UF_unload_library(library_name);
+
+}
+
+//凸台非复合孔的识别
+void BossHoleRecognition1(std::vector<Face*>AllFaces, std::vector<Face*>&LeftSealHole_FaceVector,
+	std::vector<NXOpen::Face*>&SealFace_BossNormalHole,//凸台通孔
+	std::vector<NXOpen::Face*>&SealFace_BossOneRightHole,//凸台单侧直角通孔
+	std::vector<NXOpen::Face*>&SealFace_BossOneCircleHole,//凸台单侧圆角通孔
+	std::vector<NXOpen::Face*>&SealFace_BossDoubleRightHole,//凸台双侧直角通孔
+	std::vector<NXOpen::Face*>&SealFace_BossDoubleCircleHole,//凸台双侧圆角通孔
+	std::vector<NXOpen::Face*>&SealFace_BossOneRightOneCircleHole,//凸台单侧直角单侧圆角通孔)
+	std::vector<NXOpen::Face*>&SealFace_BossNormalBlindHole,//凸台无倒角盲孔
+	std::vector<NXOpen::Face*>&SealFace_BossRightBlindHole)//凸台倒斜角盲孔)
+{
+	//===============================DEFINE PROGRESS Begin===================================================================
+	//char *library_name = "D:\\ug10\\UGII\\libdisp.dll";
+	//typedef void(*create_progress_bar)(int v1, bool v2, long *v3);//定义传参
+	//create_progress_bar MT_create_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_create_progress_bar@@YA_NH_NPEAJ@Z", (UF_load_f_p_t *)&MT_create_progress_bar);
+	//typedef void(*set_progress_pos)(long *v1, int v2);//定义传参
+	//set_progress_pos MT_set_progress_pos = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_pos@@YAXPEAJH@Z", (UF_load_f_p_t *)&MT_set_progress_pos);
+	//typedef void(*show_progress_bar)(long *v1);//定义传参
+	//show_progress_bar MT_show_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_show_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_show_progress_bar);
+	//typedef void(*set_progress_range)(long *v1, int v2, int v3);//定义传参
+	//set_progress_range MT_set_progress_range = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_range@@YAXPEAJHH@Z", (UF_load_f_p_t *)&MT_set_progress_range);
+	//typedef __int64(*ask_progress_cue_context)(void);//定义传参
+	//ask_progress_cue_context MT_ask_progress_cue_context = NULL;
+	//UF_load_library(library_name, "?MT_ask_progress_cue_context@@YAHXZ", (UF_load_f_p_t *)&MT_ask_progress_cue_context);
+	//typedef __int64(*delete_progress_bar)(long *v1);//定义传参
+	//delete_progress_bar MT_delete_progress_bar = NULL;
+	//UF_load_library(library_name, "?MT_delete_progress_bar@@YAXPEAJ@Z", (UF_load_f_p_t *)&MT_delete_progress_bar);
+	//typedef __int64(*set_progress_text)(long *v1, char *v2, bool v3);//定义传参
+	//set_progress_text MT_set_progress_text = NULL;
+	//UF_load_library(library_name, "?MT_set_progress_text@@YAXPEAJPEAD_N@Z", (UF_load_f_p_t *)&MT_set_progress_text);
+	//if (MT_ask_progress_cue_context == NULL || MT_create_progress_bar == NULL || MT_show_progress_bar == NULL
+	//	|| MT_set_progress_text == NULL || MT_set_progress_range == NULL || MT_set_progress_pos == NULL
+	//	|| MT_delete_progress_bar == NULL)
+	//{
+	//	uc1601("进度条报错提示", 1);
+	//	return;
+	//}
+
+	//__int64 cc = MT_ask_progress_cue_context();
+	//long aa = 0;
+	//MT_create_progress_bar(cc, true, &aa);//true和false控制是否显示百分比数字
+	//MT_show_progress_bar(&aa);
+	//MT_set_progress_text(&aa, "Loading", true);//此处用中文好像不显示
+
+	//int num0= AllFaces.size();
+	//MT_set_progress_range(&aa, 0, num0);
+	//int NowNum=0;
+	//===============================DEFINE PROGRESS END===================================================================
+	for (std::vector<Face*>::size_type i = 0; i != AllFaces.size(); i++)
+	{
+		/*MT_set_progress_pos(&aa, NowNum++);*/
+		/*UF_UI_set_status("凸台单侧孔特征识别");*/
+		Face*EachFace;
+		EachFace = AllFaces[i];
+
+		std::vector<Edge*>EachFace_EdgeVector;
+		EachFace_EdgeVector = EachFace->GetEdges();
+		if (EachFace_EdgeVector.size() != 2)
+		{
+			/*LeftSealHole_FaceVector.push_back(EachFace);*/
+			continue;
+		}//凸台孔种子面的边必须是两个
+		
+		/*UF_OBJ_set_color(EachFace->Tag(), 50);*/
+
+
+		Edge*RightEdge; Edge*WrongEdge;
+		//这里是找寻外侧和内侧边   直角边有整圆，圆角边没有
+		if (IsCircleEdgeComplete(EachFace_EdgeVector[0]) == 0 && IsCircleEdgeComplete(EachFace_EdgeVector[1]) == 0)//两侧均为不完整圆弧
+		{
+			/*UF_OBJ_set_color(EachFace->Tag(), 30);*/
+			continue;
+		}
+
+		
+
+		else if (IsCircleEdgeComplete(EachFace_EdgeVector[0]) && IsCircleEdgeComplete(EachFace_EdgeVector[1]))//两侧均为完整圆弧
+		{
+			
+
+			//双侧直角，边中心点与坐标原点距离找寻外侧和内侧边 
+			double point[3]; point[0] = 0.0; point[1] = 0.0; point[2] = 0.0;
+			UF_EVAL_arc_t arc_1;
+			UF_EVAL_arc_t arc_2;//定义圆
+			UF_EVAL_p_t evaluator_1 = NULL;
+			UF_EVAL_p_t evaluator_2 = NULL;
+			double distance1 = 0; double distance2 = 0;
+			UF_EVAL_initialize(EachFace_EdgeVector[0]->Tag(), &evaluator_1);
+			UF_EVAL_initialize(EachFace_EdgeVector[1]->Tag(), &evaluator_2);
+			UF_EVAL_ask_arc(evaluator_1, &arc_1);
+			UF_EVAL_ask_arc(evaluator_2, &arc_2);
+			UF_VEC3_distance(arc_1.center, point, &distance1);//把两个点的连线距离赋值到cydistance1里面
+			UF_VEC3_distance(arc_2.center, point, &distance2);
+			if (distance1>distance2)
+			{
+				RightEdge = EachFace_EdgeVector[0];
+				WrongEdge = EachFace_EdgeVector[1];
+			}
+			else
+			{
+				RightEdge = EachFace_EdgeVector[1];
+				WrongEdge = EachFace_EdgeVector[0];
+			}
+		}
+		else  if (IsCircleEdgeComplete(EachFace_EdgeVector[0]) == 0 && IsCircleEdgeComplete(EachFace_EdgeVector[1]) == 1)//单侧完整圆弧
+		{
+			/*UF_OBJ_set_color(EachFace->Tag(), 70);*/
+			RightEdge = EachFace_EdgeVector[1];
+			WrongEdge = EachFace_EdgeVector[0];
+		}
+		else  if (IsCircleEdgeComplete(EachFace_EdgeVector[0]) == 1 && IsCircleEdgeComplete(EachFace_EdgeVector[1]) == 0)//单侧完整圆弧
+		{
+			/*UF_OBJ_set_color(EachFace->Tag(), 70);*/
+			RightEdge = EachFace_EdgeVector[0];
+			WrongEdge = EachFace_EdgeVector[1];
+		}
+
+		Face *InsideFace; Face *OutsideFace;//种子面的内外邻面
+		GetOneAdjacentFace(WrongEdge, EachFace, InsideFace);
+		GetOneAdjacentFace(RightEdge, EachFace, OutsideFace);
+
+		if (OutsideFace->SolidFaceType() == Face::FaceTypeConical)
+		{
+			if (InsideFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+				SealFace_BossOneRightHole.push_back(EachFace);//凸台单侧直角通孔
+			}
+			else if (InsideFace->SolidFaceType() == Face::FaceTypeConical || InsideFace->SolidFaceType() == Face::FaceTypeCylindrical ||
+				InsideFace->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
+				InsideFace->SolidFaceType() == Face::FaceTypeParametric || InsideFace->SolidFaceType() == Face::FaceTypeBlending)
+			{
+				double Rad;
+				get_face_maxRad(InsideFace, Rad);
+				if (Rad>100)
+				{
+					SealFace_BossOneRightHole.push_back(EachFace);//凸台单侧直角通孔
+				}
+				else
+				{
+					if (InsideFace->SolidFaceType() == Face::FaceTypeConical)
+					{
+						std::vector<Edge*> BlindConcialEdge;
+						BlindConcialEdge.clear();
+						BlindConcialEdge = InsideFace->GetEdges();
+						if (BlindConcialEdge.size() == 1)
+						{
+							SealFace_BossRightBlindHole.push_back(EachFace);//凸台倒斜角盲孔)
+						}
+						else
+						{
+							SealFace_BossDoubleRightHole.push_back(EachFace);//凸台双侧直角通孔
+						}
+					}
+					else if (InsideFace->SolidFaceType() == Face::FaceTypeParametric)
+					{
+						SealFace_BossDoubleRightHole.push_back(EachFace);//凸台双侧直角通孔
+					}
+					else if (InsideFace->SolidFaceType() == Face::FaceTypeBlending)
+					{
+						SealFace_BossOneRightOneCircleHole.push_back(EachFace);//凸台单侧直角单侧圆角通孔)
+					}
+				}
+			}
+		}
+
+		else if (OutsideFace->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution)
+		{
+			if (InsideFace->SolidFaceType() == Face::FaceTypeSurfaceOfRevolution ||
+				InsideFace->SolidFaceType() == Face::FaceTypeBlending)
+			{
+				SealFace_BossDoubleCircleHole.push_back(EachFace);//凸台双侧圆角通孔
+			}
+			else if (InsideFace->SolidFaceType() == Face::FaceTypeConical ||
+				InsideFace->SolidFaceType() == Face::FaceTypeCylindrical)
+			{//圆锥可能是直角面，构成单侧直角单侧圆角
+				double rad;
+				get_face_maxRad(InsideFace, rad);
+
+				if (rad <100)
+				{
+					SealFace_BossOneRightOneCircleHole.push_back(EachFace);//凸台单侧直角单侧圆角通孔
+				}
+			}
+		}
+		else if (OutsideFace->SolidFaceType() == Face::FaceTypePlanar)
+		{
+			Face*TempFace;
+			Get_Next_Face(OutsideFace, EachFace, TempFace);
+			if (TempFace != OutsideFace)
+			{
+				int type = 0;       //判断面类型
+				int norm_dir = 0;   //-1=外R，0=内R
+				double point[3];  //轴中心 点
+				double dir[3];    //轴方向
+				double box[6];    //极点坐标
+				double radius;    //半径 圆锥=最小半径 + 最大半径 /2
+				double rad_data;
+
+				UF_MODL_ask_face_data(TempFace->Tag(), &type, point, dir, box, &radius, &rad_data, &norm_dir);
+
+				if (type == 16 && norm_dir == -1)
+				{
+					continue;
+				}//排除复合无圆角孔
+				if (type == 19)
+				{
+					continue;//多层孔
+				}
+			}
+			if (InsideFace->SolidFaceType() == Face::FaceTypePlanar)
+			{
+
+				std::vector<Edge*> PlannerFaceEdge;
+				PlannerFaceEdge.clear();
+				PlannerFaceEdge = InsideFace->GetEdges();
+				if (PlannerFaceEdge.size() < 3)//排除外宽内窄孔上顶面
+				{
+					continue;
+				}//排除复合无圆角孔
+
+				SealFace_BossNormalHole.push_back(EachFace);
+
+			}
+
+			else if (InsideFace->SolidFaceType() == Face::FaceTypeCylindrical ||
+				InsideFace->SolidFaceType() == Face::FaceTypeConical)
+			{
+
+				std::vector<Edge*> ConcialFaceEdge;
+				ConcialFaceEdge = InsideFace->GetEdges();
+				if (ConcialFaceEdge.size() == 2)
+				{
+					continue;
+				}
+
+				else if (ConcialFaceEdge.size() == 1)//有可能外平面内侧倒直角，现在还没有
+				{
+					SealFace_BossNormalBlindHole.push_back(EachFace);
+				}
+				else
+				{
+					SealFace_BossNormalHole.push_back(EachFace);
+				}
+
+			}
+		}
+
+	}
+
+	RemoveFaceVectorInFaceVector(SealFace_BossNormalHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_BossOneRightHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_BossOneCircleHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_BossOneRightOneCircleHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_BossDoubleRightHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_BossDoubleCircleHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_BossNormalBlindHole, AllFaces);
+	RemoveFaceVectorInFaceVector(SealFace_BossRightBlindHole, AllFaces);
+
+	for (std::vector<Face*>::size_type i = 0; i != AllFaces.size(); i++)
+	{
+		LeftSealHole_FaceVector.push_back(AllFaces[i]);
+	}
+
+	//MT_delete_progress_bar(&aa);//删除进度条
+	//UF_unload_library(library_name);
+}
+
+
+
+//---------------------------------31矩形普通凸台识别---------------------------------
+void RectangleNormalBossRecognition_31(
+    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
+    std::vector<RectangleNormalBoss_31*>& TempRectBoss_31)
+{
+    for (std::vector<NXOpen::Face*>::size_type i_31 = 0; i_31 != BossCandidatePlanerFaces_31.size(); i_31++)
+    {
+        NXOpen::Face* SeedFace_31 = BossCandidatePlanerFaces_31[i_31];
+        if (SeedFace_31->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+        {
+            continue;
+        }
+
+        std::vector<NXOpen::Face*> AdjacentFaces_31;
+        get_External_Adjacent_Faces(SeedFace_31, AdjacentFaces_31);
+        RemoveDplicateFace(AdjacentFaces_31);
+
+        if (AdjacentFaces_31.size() != 4)
+        {
+            continue;
+        }
+
+        bool AllPlanar_31 = true;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0; j_31 != AdjacentFaces_31.size(); j_31++)
+        {
+            if (AdjacentFaces_31[j_31]->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+            {
+                AllPlanar_31 = false;
+                break;
+            }
+        }
+
+        if (AllPlanar_31)
+        {
+            // 31新增：四个邻面相互平行或垂直，并且两组平行对面的边数分别相等
+            std::vector<NXOpen::Vector3d> AdjacentNormals_31;
+            for (std::vector<NXOpen::Face*>::size_type j_31 = 0; j_31 != AdjacentFaces_31.size(); j_31++)
+            {
+                NXOpen::Vector3d Normal_31;
+                get_MainNormal_fr_plane(AdjacentFaces_31[j_31], Normal_31);
+                AdjacentNormals_31.push_back(Normal_31);
+            }
+
+            const double AngleTolerance_31 = 2.0;
+            bool RectangularLayout_31 = true;
+            int ParallelFacePairNum_31 = 0;
+            for (int FaceIndexA_31 = 0; FaceIndexA_31 < 4 && RectangularLayout_31; FaceIndexA_31++)
+            {
+                for (int FaceIndexB_31 = FaceIndexA_31 + 1; FaceIndexB_31 < 4; FaceIndexB_31++)
+                {
+                    NXOpen::Vector3d NormalA_31 = AdjacentNormals_31[FaceIndexA_31];
+                    NXOpen::Vector3d NormalB_31 = AdjacentNormals_31[FaceIndexB_31];
+                    double NormalALength_31 = sqrt(NormalA_31.X * NormalA_31.X + NormalA_31.Y * NormalA_31.Y + NormalA_31.Z * NormalA_31.Z);
+                    double NormalBLength_31 = sqrt(NormalB_31.X * NormalB_31.X + NormalB_31.Y * NormalB_31.Y + NormalB_31.Z * NormalB_31.Z);
+                    if (NormalALength_31 < 0.000000001 || NormalBLength_31 < 0.000000001)
+                    {
+                        RectangularLayout_31 = false;
+                        break;
+                    }
+                    double CosAngle_31 = (NormalA_31.X * NormalB_31.X + NormalA_31.Y * NormalB_31.Y + NormalA_31.Z * NormalB_31.Z) /
+                        (NormalALength_31 * NormalBLength_31);
+                    if (CosAngle_31 > 1.0) CosAngle_31 = 1.0;
+                    if (CosAngle_31 < -1.0) CosAngle_31 = -1.0;
+                    double Angle_31 = acos(CosAngle_31) * 180.0 / PI;
+                    bool IsParallel_31 = (std::abs(Angle_31) < AngleTolerance_31 || std::abs(Angle_31 - 180.0) < AngleTolerance_31);
+                    bool IsVertical_31 = (std::abs(Angle_31 - 90.0) < AngleTolerance_31);
+                    if (!IsParallel_31 && !IsVertical_31)
+                    {
+                        RectangularLayout_31 = false;
+                        break;
+                    }
+                    if (IsParallel_31)
+                    {
+                        ParallelFacePairNum_31++;
+                        std::vector<NXOpen::Edge*> EdgeVectorA_31 = AdjacentFaces_31[FaceIndexA_31]->GetEdges();
+                        std::vector<NXOpen::Edge*> EdgeVectorB_31 = AdjacentFaces_31[FaceIndexB_31]->GetEdges();
+                        if (EdgeVectorA_31.size() != EdgeVectorB_31.size())
+                        {
+                            RectangularLayout_31 = false;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (ParallelFacePairNum_31 != 2)
+            {
+                RectangularLayout_31 = false;
+            }
+
+            if (RectangularLayout_31)
+            {
+                RectangleNormalBoss_31* Feature_31 = new RectangleNormalBoss_31;
+                Feature_31->TopFaceVector.push_back(SeedFace_31);
+                for (std::vector<NXOpen::Face*>::size_type j_31 = 0; j_31 != AdjacentFaces_31.size(); j_31++)
+                {
+                    Feature_31->SideFaceVector.push_back(AdjacentFaces_31[j_31]);
+                }
+                TempRectBoss_31.push_back(Feature_31);
+            }
+        }
+    }
+}
+
+
+void CreateRectangleNormalBossFeature_31(
+    std::vector<RectangleNormalBoss_31*>& TempRectBoss_31,
+    std::vector<RectangleNormalBoss_31*>& Feature_RectangleNormalBoss_31)
+{
+    for (std::vector<RectangleNormalBoss_31*>::size_type i = 0; i != TempRectBoss_31.size(); i++)
+    {
+        Feature_RectangleNormalBoss_31.push_back(TempRectBoss_31[i]);
+    }
+}
+
+
+//---------------------------------31矩形倒圆角阶梯凸台识别---------------------------------
+void RectangleCircleDoubleLayerBossRecognition_31(
+    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
+    std::vector<RectangleCircleDoubleLayerBoss_31*>& TempRectangleCircleDoubleLayerBoss_31)
+{
+    for (std::vector<NXOpen::Face*>::size_type i_31 = 0; i_31 != BossCandidatePlanerFaces_31.size(); i_31++)
+    {
+        NXOpen::Face* SeedFace_31 = BossCandidatePlanerFaces_31[i_31];
+        if (SeedFace_31->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+        {
+            continue;
+        }
+
+        std::vector<NXOpen::Face*> SideFaceVector_31;
+        get_External_Adjacent_Faces(SeedFace_31, SideFaceVector_31);
+        RemoveDplicateFace(SideFaceVector_31);
+        if (SideFaceVector_31.size() != 8)
+        {
+            continue;
+        }
+
+        bool AllSideFacesAreSwept_31 = true;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0; j_31 != SideFaceVector_31.size(); j_31++)
+        {
+            if (SideFaceVector_31[j_31]->SolidFaceType() != NXOpen::Face::FaceTypeSwept)
+            {
+                AllSideFacesAreSwept_31 = false;
+                break;
+            }
+        }
+        if (!AllSideFacesAreSwept_31)
+        {
+            continue;
+        }
+
+        //从第一个侧壁扫掠面的相邻平面中寻找8个侧壁共同相邻的唯一底面。
+        std::vector<NXOpen::Face*> FirstSideAdjacentFaceVector_31;
+        get_Adjacent_Faces(SideFaceVector_31[0], FirstSideAdjacentFaceVector_31);
+        RemoveDplicateFace(FirstSideAdjacentFaceVector_31);
+        std::vector<NXOpen::Face*> BottomFaceCandidateVector_31;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != FirstSideAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* BottomFaceCandidate_31 = FirstSideAdjacentFaceVector_31[j_31];
+            if (BottomFaceCandidate_31->Tag() == SeedFace_31->Tag() ||
+                BottomFaceCandidate_31->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+            {
+                continue;
+            }
+
+            bool IsCommonBottomFace_31 = true;
+            for (std::vector<NXOpen::Face*>::size_type k_31 = 1; k_31 != SideFaceVector_31.size(); k_31++)
+            {
+                std::vector<NXOpen::Face*> EachSideAdjacentFaceVector_31;
+                get_Adjacent_Faces(SideFaceVector_31[k_31], EachSideAdjacentFaceVector_31);
+                RemoveDplicateFace(EachSideAdjacentFaceVector_31);
+                if (Is_Face_in_lpFace(BottomFaceCandidate_31, EachSideAdjacentFaceVector_31) == -1)
+                {
+                    IsCommonBottomFace_31 = false;
+                    break;
+                }
+            }
+            if (IsCommonBottomFace_31)
+            {
+                BottomFaceCandidateVector_31.push_back(BottomFaceCandidate_31);
+            }
+        }
+        RemoveDplicateFace(BottomFaceCandidateVector_31);
+        if (BottomFaceCandidateVector_31.size() != 1)
+        {
+            continue;
+        }
+
+        NXOpen::Face* BottomFace_31 = BottomFaceCandidateVector_31[0];
+        bool FeatureAlreadyExists_31 = false;
+        for (std::vector<RectangleCircleDoubleLayerBoss_31*>::size_type j_31 = 0;
+            j_31 != TempRectangleCircleDoubleLayerBoss_31.size(); j_31++)
+        {
+            RectangleCircleDoubleLayerBoss_31* ExistingFeature_31 =
+                TempRectangleCircleDoubleLayerBoss_31[j_31];
+            if (ExistingFeature_31->TopFaceVector.size() != 1 ||
+                ExistingFeature_31->BottomFaceVector.size() != 1 ||
+                ExistingFeature_31->SideFaceVector.size() != SideFaceVector_31.size())
+            {
+                continue;
+            }
+
+            NXOpen::Face* ExistingTopFace_31 = ExistingFeature_31->TopFaceVector[0];
+            NXOpen::Face* ExistingBottomFace_31 = ExistingFeature_31->BottomFaceVector[0];
+            bool SameTopAndBottomPair_31 =
+                (ExistingTopFace_31->Tag() == SeedFace_31->Tag() &&
+                    ExistingBottomFace_31->Tag() == BottomFace_31->Tag()) ||
+                (ExistingTopFace_31->Tag() == BottomFace_31->Tag() &&
+                    ExistingBottomFace_31->Tag() == SeedFace_31->Tag());
+            if (!SameTopAndBottomPair_31)
+            {
+                continue;
+            }
+
+            bool SameSideFaceSet_31 = true;
+            for (std::vector<NXOpen::Face*>::size_type k_31 = 0;
+                k_31 != SideFaceVector_31.size(); k_31++)
+            {
+                if (Is_Face_in_lpFace(SideFaceVector_31[k_31], ExistingFeature_31->SideFaceVector) == -1)
+                {
+                    SameSideFaceSet_31 = false;
+                    break;
+                }
+            }
+            if (SameSideFaceSet_31)
+            {
+                FeatureAlreadyExists_31 = true;
+                break;
+            }
+        }
+        if (FeatureAlreadyExists_31)
+        {
+            continue;
+        }
+
+        RectangleCircleDoubleLayerBoss_31* Feature_31 = new RectangleCircleDoubleLayerBoss_31;
+        Feature_31->TopFaceVector.push_back(SeedFace_31);
+        PutFaceVectorIntoFaceVector(SideFaceVector_31, Feature_31->SideFaceVector);
+        Feature_31->BottomFaceVector.push_back(BottomFace_31);
+        TempRectangleCircleDoubleLayerBoss_31.push_back(Feature_31);
+    }
+}
+
+
+void CreateRectangleCircleDoubleLayerBossFeature_31(
+    std::vector<RectangleCircleDoubleLayerBoss_31*>& TempRectangleCircleDoubleLayerBoss_31,
+    std::vector<RectangleCircleDoubleLayerBoss_31*>& Feature_RectangleCircleDoubleLayerBoss_31)
+{
+    for (std::vector<RectangleCircleDoubleLayerBoss_31*>::size_type i_31 = 0;
+        i_31 != TempRectangleCircleDoubleLayerBoss_31.size(); i_31++)
+    {
+        Feature_RectangleCircleDoubleLayerBoss_31.push_back(TempRectangleCircleDoubleLayerBoss_31[i_31]);
+    }
+}
+
+
+
+
+
+//---------------------------------31吊挂凸台识别---------------------------------
+void HangingBossRecognition_31(
+    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
+    std::vector<HangingBoss_31*>& TempHangingBoss_31)
+{
+    for (std::vector<NXOpen::Face*>::size_type i_31 = 0;
+        i_31 != BossCandidatePlanerFaces_31.size(); i_31++)
+    {
+        NXOpen::Face* TopFace_31 = BossCandidatePlanerFaces_31[i_31];
+        if (TopFace_31->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+        {
+            continue;
+        }
+
+        //顶面外环必须只与一个圆锥倒角面相邻。
+        std::vector<NXOpen::Face*> TopExternalAdjacentFaceVector_31;
+        get_External_Adjacent_Faces(TopFace_31, TopExternalAdjacentFaceVector_31);
+        RemoveDplicateFace(TopExternalAdjacentFaceVector_31);
+        if (TopExternalAdjacentFaceVector_31.size() != 1 ||
+            TopExternalAdjacentFaceVector_31[0]->SolidFaceType() != NXOpen::Face::FaceTypeConical)
+        {
+            continue;
+        }
+        NXOpen::Face* RightFace_31 = TopExternalAdjacentFaceVector_31[0];
+
+        //圆锥倒角面必须只连接一个外圆柱面。
+        std::vector<NXOpen::Face*> RightAdjacentFaceVector_31;
+        get_Adjacent_Faces(RightFace_31, RightAdjacentFaceVector_31);
+        RemoveDplicateFace(RightAdjacentFaceVector_31);
+        std::vector<NXOpen::Face*> OuterCylinderFaceVector_31;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != RightAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateCylinderFace_31 = RightAdjacentFaceVector_31[j_31];
+            if (CandidateCylinderFace_31->SolidFaceType() != NXOpen::Face::FaceTypeCylindrical)
+            {
+                continue;
+            }
+
+            int CylinderType_31 = 0;
+            int CylinderNormalDirection_31 = 0;
+            double CylinderPoint_31[3], CylinderDirection_31[3], CylinderBox_31[6];
+            double CylinderRadius_31 = 0.0, CylinderRadiusData_31 = 0.0;
+            if (UF_MODL_ask_face_data(CandidateCylinderFace_31->Tag(), &CylinderType_31,
+                CylinderPoint_31, CylinderDirection_31, CylinderBox_31, &CylinderRadius_31,
+                &CylinderRadiusData_31, &CylinderNormalDirection_31) == 0 &&
+                CylinderNormalDirection_31 == 1)
+            {
+                OuterCylinderFaceVector_31.push_back(CandidateCylinderFace_31);
+            }
+        }
+        RemoveDplicateFace(OuterCylinderFaceVector_31);
+        if (OuterCylinderFaceVector_31.size() != 1)
+        {
+            continue;
+        }
+        NXOpen::Face* SideCylinderFace_31 = OuterCylinderFaceVector_31[0];
+
+        //外圆柱面必须只连接一个平面，该平面作为中间平面。
+        std::vector<NXOpen::Face*> CylinderAdjacentFaceVector_31;
+        get_Adjacent_Faces(SideCylinderFace_31, CylinderAdjacentFaceVector_31);
+        RemoveDplicateFace(CylinderAdjacentFaceVector_31);
+        std::vector<NXOpen::Face*> MiddlePlanerFaceCandidateVector_31;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != CylinderAdjacentFaceVector_31.size(); j_31++)
+        {
+            if (CylinderAdjacentFaceVector_31[j_31]->SolidFaceType() == NXOpen::Face::FaceTypePlanar)
+            {
+                MiddlePlanerFaceCandidateVector_31.push_back(CylinderAdjacentFaceVector_31[j_31]);
+            }
+        }
+        RemoveDplicateFace(MiddlePlanerFaceCandidateVector_31);
+        if (MiddlePlanerFaceCandidateVector_31.size() != 1)
+        {
+            continue;
+        }
+        NXOpen::Face* MiddlePlanerFace_31 = MiddlePlanerFaceCandidateVector_31[0];
+
+        //中间平面的外环必须恰好连接6个侧壁平面。
+        std::vector<NXOpen::Face*> SideFaceVector_31;
+        get_External_Adjacent_Faces(MiddlePlanerFace_31, SideFaceVector_31);
+        RemoveDplicateFace(SideFaceVector_31);
+        if (SideFaceVector_31.size() != 6)
+        {
+            continue;
+        }
+        bool AllSideFacesArePlaner_31 = true;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != SideFaceVector_31.size(); j_31++)
+        {
+            if (SideFaceVector_31[j_31]->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+            {
+                AllSideFacesArePlaner_31 = false;
+                break;
+            }
+        }
+        if (!AllSideFacesArePlaner_31)
+        {
+            continue;
+        }
+
+        //从第一个侧壁平面的相邻面中寻找6个侧壁共同相邻的唯一底面。
+        std::vector<NXOpen::Face*> FirstSideAdjacentFaceVector_31;
+        get_Adjacent_Faces(SideFaceVector_31[0], FirstSideAdjacentFaceVector_31);
+        RemoveDplicateFace(FirstSideAdjacentFaceVector_31);
+        std::vector<NXOpen::Face*> BottomFaceCandidateVector_31;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != FirstSideAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* BottomFaceCandidate_31 = FirstSideAdjacentFaceVector_31[j_31];
+            if (BottomFaceCandidate_31->Tag() == MiddlePlanerFace_31->Tag() ||
+                BottomFaceCandidate_31->Tag() == TopFace_31->Tag() ||
+                BottomFaceCandidate_31->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+            {
+                continue;
+            }
+
+            bool IsCommonBottomFace_31 = true;
+            for (std::vector<NXOpen::Face*>::size_type k_31 = 1;
+                k_31 != SideFaceVector_31.size(); k_31++)
+            {
+                std::vector<NXOpen::Face*> EachSideAdjacentFaceVector_31;
+                get_Adjacent_Faces(SideFaceVector_31[k_31], EachSideAdjacentFaceVector_31);
+                RemoveDplicateFace(EachSideAdjacentFaceVector_31);
+                if (Is_Face_in_lpFace(BottomFaceCandidate_31, EachSideAdjacentFaceVector_31) == -1)
+                {
+                    IsCommonBottomFace_31 = false;
+                    break;
+                }
+            }
+            if (IsCommonBottomFace_31)
+            {
+                BottomFaceCandidateVector_31.push_back(BottomFaceCandidate_31);
+            }
+        }
+        RemoveDplicateFace(BottomFaceCandidateVector_31);
+        if (BottomFaceCandidateVector_31.size() != 1)
+        {
+            continue;
+        }
+
+        bool FeatureAlreadyExists_31 = false;
+        for (std::vector<HangingBoss_31*>::size_type j_31 = 0;
+            j_31 != TempHangingBoss_31.size(); j_31++)
+        {
+            if (TempHangingBoss_31[j_31]->TopFaceVector.size() == 1 &&
+                TempHangingBoss_31[j_31]->TopFaceVector[0]->Tag() == TopFace_31->Tag())
+            {
+                FeatureAlreadyExists_31 = true;
+                break;
+            }
+        }
+        if (FeatureAlreadyExists_31)
+        {
+            continue;
+        }
+
+        HangingBoss_31* Feature_31 = new HangingBoss_31;
+        Feature_31->TopFaceVector.push_back(TopFace_31);
+        Feature_31->RightFaceVector.push_back(RightFace_31);
+        Feature_31->SideCylinderFaceVector.push_back(SideCylinderFace_31);
+        Feature_31->MiddlePlanerFaceVector.push_back(MiddlePlanerFace_31);
+        PutFaceVectorIntoFaceVector(SideFaceVector_31, Feature_31->SideFaceVector);
+        Feature_31->BottomFaceVector.push_back(BottomFaceCandidateVector_31[0]);
+        TempHangingBoss_31.push_back(Feature_31);
+    }
+}
+
+
+void CreateHangingBossFeature_31(
+    std::vector<HangingBoss_31*>& TempHangingBoss_31,
+    std::vector<HangingBoss_31*>& Feature_HangingBoss_31)
+{
+    for (std::vector<HangingBoss_31*>::size_type i_31 = 0;
+        i_31 != TempHangingBoss_31.size(); i_31++)
+    {
+        Feature_HangingBoss_31.push_back(TempHangingBoss_31[i_31]);
+    }
+}
+
+
+//---------------------------------31普通环形下陷识别---------------------------------
+void NormalAnnularSubsidenceRecognition_31(
+    const std::vector<NXOpen::Face*>& CandidateBottomFaces_31,
+    std::vector<std::vector<NXOpen::Face*> >& SealFace_NormalAnnularSubsidence_31)
+{
+    for (std::vector<NXOpen::Face*>::size_type i_31 = 0;
+        i_31 != CandidateBottomFaces_31.size(); i_31++)
+    {
+        NXOpen::Face* BottomFace_31 = CandidateBottomFaces_31[i_31];
+        if (BottomFace_31->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+        {
+            continue;
+        }
+
+        //下陷底面必须恰好与一个完整内圆柱面和一个完整外圆柱面相邻。
+        std::vector<NXOpen::Face*> BottomAdjacentFaceVector_31;
+        get_Adjacent_Faces(BottomFace_31, BottomAdjacentFaceVector_31);
+        RemoveDplicateFace(BottomAdjacentFaceVector_31);
+        if (BottomAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+
+        NXOpen::Face* InnerCylinderFace_31 = NULL;
+        NXOpen::Face* OuterCylinderFace_31 = NULL;
+        double InnerCylinderDirection_31[3] = { 0.0, 0.0, 0.0 };
+        double OuterCylinderDirection_31[3] = { 0.0, 0.0, 0.0 };
+        double InnerCylinderRadius_31 = 0.0;
+        double OuterCylinderRadius_31 = 0.0;
+        bool CylinderDataValid_31 = true;
+
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != BottomAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CylinderFace_31 = BottomAdjacentFaceVector_31[j_31];
+            if (CylinderFace_31->SolidFaceType() != NXOpen::Face::FaceTypeCylindrical ||
+                Get_FullCircle_Num1(CylinderFace_31) < 2)
+            {
+                CylinderDataValid_31 = false;
+                break;
+            }
+
+            int CylinderType_31 = 0, CylinderNormalDirection_31 = 0;
+            double CylinderPoint_31[3], CylinderDirection_31[3], CylinderBox_31[6];
+            double CylinderRadius_31 = 0.0, CylinderRadiusData_31 = 0.0;
+            if (UF_MODL_ask_face_data(CylinderFace_31->Tag(), &CylinderType_31,
+                CylinderPoint_31, CylinderDirection_31, CylinderBox_31,
+                &CylinderRadius_31, &CylinderRadiusData_31, &CylinderNormalDirection_31) != 0)
+            {
+                CylinderDataValid_31 = false;
+                break;
+            }
+
+            if (CylinderNormalDirection_31 == -1 && InnerCylinderFace_31 == NULL)
+            {
+                InnerCylinderFace_31 = CylinderFace_31;
+                InnerCylinderRadius_31 = CylinderRadius_31;
+                InnerCylinderDirection_31[0] = CylinderDirection_31[0];
+                InnerCylinderDirection_31[1] = CylinderDirection_31[1];
+                InnerCylinderDirection_31[2] = CylinderDirection_31[2];
+            }
+            else if (CylinderNormalDirection_31 == 1 && OuterCylinderFace_31 == NULL)
+            {
+                OuterCylinderFace_31 = CylinderFace_31;
+                OuterCylinderRadius_31 = CylinderRadius_31;
+                OuterCylinderDirection_31[0] = CylinderDirection_31[0];
+                OuterCylinderDirection_31[1] = CylinderDirection_31[1];
+                OuterCylinderDirection_31[2] = CylinderDirection_31[2];
+            }
+            else
+            {
+                CylinderDataValid_31 = false;
+                break;
+            }
+        }
+        if (!CylinderDataValid_31 || InnerCylinderFace_31 == NULL || OuterCylinderFace_31 == NULL)
+        {
+            continue;
+        }
+
+        //只要求两个圆柱轴线平行，不要求同轴；内圆柱半径应大于外圆柱半径。
+        Vector3d InnerAxisDirection_31(InnerCylinderDirection_31[0],
+            InnerCylinderDirection_31[1], InnerCylinderDirection_31[2]);
+        Vector3d OuterAxisDirection_31(OuterCylinderDirection_31[0],
+            OuterCylinderDirection_31[1], OuterCylinderDirection_31[2]);
+        double AxisAngle_31 = get_Angle_Two_vector3d(InnerAxisDirection_31, OuterAxisDirection_31);
+        AxisAngle_31 = AxisAngle_31 / PI * 180;
+        if (!(AxisAngle_31 < 1 || AxisAngle_31 > 179) ||
+            InnerCylinderRadius_31 <= OuterCylinderRadius_31)
+        {
+            continue;
+        }
+
+        //内圆柱除底面外必须只连接一个平面，作为外侧顶面。
+        std::vector<NXOpen::Face*> InnerCylinderAdjacentFaceVector_31;
+        get_Adjacent_Faces(InnerCylinderFace_31, InnerCylinderAdjacentFaceVector_31);
+        RemoveDplicateFace(InnerCylinderAdjacentFaceVector_31);
+        std::vector<NXOpen::Face*> OuterTopFaceCandidateVector_31;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != InnerCylinderAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateFace_31 = InnerCylinderAdjacentFaceVector_31[j_31];
+            if (CandidateFace_31->Tag() != BottomFace_31->Tag() &&
+                CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypePlanar)
+            {
+                OuterTopFaceCandidateVector_31.push_back(CandidateFace_31);
+            }
+        }
+        RemoveDplicateFace(OuterTopFaceCandidateVector_31);
+        if (OuterTopFaceCandidateVector_31.size() != 1 ||
+            InnerCylinderAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+
+        //外圆柱除底面外必须只连接一个平面，作为内侧顶面。
+        std::vector<NXOpen::Face*> OuterCylinderAdjacentFaceVector_31;
+        get_Adjacent_Faces(OuterCylinderFace_31, OuterCylinderAdjacentFaceVector_31);
+        RemoveDplicateFace(OuterCylinderAdjacentFaceVector_31);
+        std::vector<NXOpen::Face*> InnerTopFaceCandidateVector_31;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != OuterCylinderAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateFace_31 = OuterCylinderAdjacentFaceVector_31[j_31];
+            if (CandidateFace_31->Tag() != BottomFace_31->Tag() &&
+                CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypePlanar)
+            {
+                InnerTopFaceCandidateVector_31.push_back(CandidateFace_31);
+            }
+        }
+        RemoveDplicateFace(InnerTopFaceCandidateVector_31);
+        if (InnerTopFaceCandidateVector_31.size() != 1 ||
+            OuterCylinderAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+
+        NXOpen::Face* OuterTopFace_31 = OuterTopFaceCandidateVector_31[0];
+        NXOpen::Face* InnerTopFace_31 = InnerTopFaceCandidateVector_31[0];
+
+        //两个顶面均须与下陷底面平行。
+        int BottomType_31 = 0, BottomNormDirection_31 = 0;
+        int OuterTopType_31 = 0, OuterTopNormDirection_31 = 0;
+        int InnerTopType_31 = 0, InnerTopNormDirection_31 = 0;
+        double BottomPoint_31[3], BottomDirection_31[3], BottomBox_31[6];
+        double OuterTopPoint_31[3], OuterTopDirection_31[3], OuterTopBox_31[6];
+        double InnerTopPoint_31[3], InnerTopDirection_31[3], InnerTopBox_31[6];
+        double BottomRadius_31 = 0.0, BottomRadiusData_31 = 0.0;
+        double OuterTopRadius_31 = 0.0, OuterTopRadiusData_31 = 0.0;
+        double InnerTopRadius_31 = 0.0, InnerTopRadiusData_31 = 0.0;
+        if (UF_MODL_ask_face_data(BottomFace_31->Tag(), &BottomType_31,
+            BottomPoint_31, BottomDirection_31, BottomBox_31,
+            &BottomRadius_31, &BottomRadiusData_31, &BottomNormDirection_31) != 0 ||
+            UF_MODL_ask_face_data(OuterTopFace_31->Tag(), &OuterTopType_31,
+            OuterTopPoint_31, OuterTopDirection_31, OuterTopBox_31,
+            &OuterTopRadius_31, &OuterTopRadiusData_31, &OuterTopNormDirection_31) != 0 ||
+            UF_MODL_ask_face_data(InnerTopFace_31->Tag(), &InnerTopType_31,
+            InnerTopPoint_31, InnerTopDirection_31, InnerTopBox_31,
+            &InnerTopRadius_31, &InnerTopRadiusData_31, &InnerTopNormDirection_31) != 0)
+        {
+            continue;
+        }
+
+        Vector3d BottomNormal_31(BottomDirection_31[0], BottomDirection_31[1], BottomDirection_31[2]);
+        Vector3d OuterTopNormal_31(OuterTopDirection_31[0], OuterTopDirection_31[1], OuterTopDirection_31[2]);
+        Vector3d InnerTopNormal_31(InnerTopDirection_31[0], InnerTopDirection_31[1], InnerTopDirection_31[2]);
+        double OuterTopAngle_31 = get_Angle_Two_vector3d(BottomNormal_31, OuterTopNormal_31) / PI * 180;
+        double InnerTopAngle_31 = get_Angle_Two_vector3d(BottomNormal_31, InnerTopNormal_31) / PI * 180;
+        if (!((OuterTopAngle_31 < 1 || OuterTopAngle_31 > 179) &&
+            (InnerTopAngle_31 < 1 || InnerTopAngle_31 > 179)))
+        {
+            continue;
+        }
+
+        bool FeatureAlreadyExists_31 = false;
+        for (std::vector<std::vector<NXOpen::Face*> >::size_type j_31 = 0;
+            j_31 != SealFace_NormalAnnularSubsidence_31.size(); j_31++)
+        {
+            if (!SealFace_NormalAnnularSubsidence_31[j_31].empty() &&
+                SealFace_NormalAnnularSubsidence_31[j_31][0]->Tag() == BottomFace_31->Tag())
+            {
+                FeatureAlreadyExists_31 = true;
+                break;
+            }
+        }
+        if (FeatureAlreadyExists_31)
+        {
+            continue;
+        }
+
+        std::vector<NXOpen::Face*> EachSealFaceVector_31;
+        EachSealFaceVector_31.push_back(BottomFace_31);
+        EachSealFaceVector_31.push_back(InnerCylinderFace_31);
+        EachSealFaceVector_31.push_back(OuterCylinderFace_31);
+        EachSealFaceVector_31.push_back(OuterTopFace_31);
+        EachSealFaceVector_31.push_back(InnerTopFace_31);
+        SealFace_NormalAnnularSubsidence_31.push_back(EachSealFaceVector_31);
+    }
+}
+
+
+void CreateNormalAnnularSubsidenceFeature_31(
+    const std::vector<std::vector<NXOpen::Face*> >& SealFace_NormalAnnularSubsidence_31,
+    std::vector<NormalAnnularSubsidence_31*>& Feature_NormalAnnularSubsidence_31)
+{
+    for (std::vector<std::vector<NXOpen::Face*> >::size_type i_31 = 0;
+        i_31 != SealFace_NormalAnnularSubsidence_31.size(); i_31++)
+    {
+        if (SealFace_NormalAnnularSubsidence_31[i_31].size() != 5)
+        {
+            continue;
+        }
+        NormalAnnularSubsidence_31* Feature_31 = new NormalAnnularSubsidence_31;
+        Feature_31->BottomFaceVector.push_back(SealFace_NormalAnnularSubsidence_31[i_31][0]);
+        Feature_31->InnerCylinderFaceVector.push_back(SealFace_NormalAnnularSubsidence_31[i_31][1]);
+        Feature_31->OuterCylinderFaceVector.push_back(SealFace_NormalAnnularSubsidence_31[i_31][2]);
+        Feature_31->OuterTopFaceVector.push_back(SealFace_NormalAnnularSubsidence_31[i_31][3]);
+        Feature_31->InnerTopFaceVector.push_back(SealFace_NormalAnnularSubsidence_31[i_31][4]);
+        Feature_NormalAnnularSubsidence_31.push_back(Feature_31);
+    }
+}
+
+
+
+//^^^--------------------------------------------31新项目-------------------------------------------------------
+
+
+
+//---------------------------------31底部倒圆角环形下陷识别---------------------------------
+void BottomFilletAnnularSubsidenceRecognition_31(
+    const std::vector<NXOpen::Face*>& CandidateBottomFaces_31,
+    std::vector<std::vector<NXOpen::Face*> >& SealFace_BottomFilletAnnularSubsidence_31)
+{
+    for (std::vector<NXOpen::Face*>::size_type i_31 = 0;
+        i_31 != CandidateBottomFaces_31.size(); i_31++)
+    {
+        NXOpen::Face* BottomFace_31 = CandidateBottomFaces_31[i_31];
+        if (BottomFace_31->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+        {
+            continue;
+        }
+
+        //下陷底面必须恰好与两个SurfaceOfRevolution底部倒角面相邻。
+        std::vector<NXOpen::Face*> BottomFilletFaceVector_31;
+        get_Adjacent_Faces(BottomFace_31, BottomFilletFaceVector_31);
+        RemoveDplicateFace(BottomFilletFaceVector_31);
+        if (BottomFilletFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+        bool AllBottomFilletsAreRevolution_31 = true;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != BottomFilletFaceVector_31.size(); j_31++)
+        {
+            if (BottomFilletFaceVector_31[j_31]->SolidFaceType() !=
+                NXOpen::Face::FaceTypeSurfaceOfRevolution)
+            {
+                AllBottomFilletsAreRevolution_31 = false;
+                break;
+            }
+        }
+        if (!AllBottomFilletsAreRevolution_31)
+        {
+            continue;
+        }
+
+        NXOpen::Face* InnerBottomFilletFace_31 = NULL;
+        NXOpen::Face* OuterBottomFilletFace_31 = NULL;
+        NXOpen::Face* InnerCylinderFace_31 = NULL;
+        NXOpen::Face* OuterCylinderFace_31 = NULL;
+        double InnerCylinderDirection_31[3] = { 0.0, 0.0, 0.0 };
+        double OuterCylinderDirection_31[3] = { 0.0, 0.0, 0.0 };
+        double InnerCylinderRadius_31 = 0.0;
+        double OuterCylinderRadius_31 = 0.0;
+        bool CylinderPathValid_31 = true;
+
+        //每个回转面除底面外必须只连接一个完整圆柱面。
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != BottomFilletFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* BottomFilletFace_31 = BottomFilletFaceVector_31[j_31];
+            std::vector<NXOpen::Face*> FilletAdjacentFaceVector_31;
+            get_Adjacent_Faces(BottomFilletFace_31, FilletAdjacentFaceVector_31);
+            RemoveDplicateFace(FilletAdjacentFaceVector_31);
+            if (FilletAdjacentFaceVector_31.size() != 2)
+            {
+                CylinderPathValid_31 = false;
+                break;
+            }
+
+            NXOpen::Face* CylinderFace_31 = NULL;
+            for (std::vector<NXOpen::Face*>::size_type k_31 = 0;
+                k_31 != FilletAdjacentFaceVector_31.size(); k_31++)
+            {
+                NXOpen::Face* CandidateFace_31 = FilletAdjacentFaceVector_31[k_31];
+                if (CandidateFace_31->Tag() == BottomFace_31->Tag())
+                {
+                    continue;
+                }
+                if (CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypeCylindrical &&
+                    Get_FullCircle_Num1(CandidateFace_31) >= 2)
+                {
+                    CylinderFace_31 = CandidateFace_31;
+                }
+            }
+            if (CylinderFace_31 == NULL)
+            {
+                CylinderPathValid_31 = false;
+                break;
+            }
+
+            int CylinderType_31 = 0, CylinderNormalDirection_31 = 0;
+            double CylinderPoint_31[3], CylinderDirection_31[3], CylinderBox_31[6];
+            double CylinderRadius_31 = 0.0, CylinderRadiusData_31 = 0.0;
+            if (UF_MODL_ask_face_data(CylinderFace_31->Tag(), &CylinderType_31,
+                CylinderPoint_31, CylinderDirection_31, CylinderBox_31,
+                &CylinderRadius_31, &CylinderRadiusData_31, &CylinderNormalDirection_31) != 0)
+            {
+                CylinderPathValid_31 = false;
+                break;
+            }
+
+            if (CylinderNormalDirection_31 == -1 && InnerCylinderFace_31 == NULL)
+            {
+                InnerBottomFilletFace_31 = BottomFilletFace_31;
+                InnerCylinderFace_31 = CylinderFace_31;
+                InnerCylinderRadius_31 = CylinderRadius_31;
+                InnerCylinderDirection_31[0] = CylinderDirection_31[0];
+                InnerCylinderDirection_31[1] = CylinderDirection_31[1];
+                InnerCylinderDirection_31[2] = CylinderDirection_31[2];
+            }
+            else if (CylinderNormalDirection_31 == 1 && OuterCylinderFace_31 == NULL)
+            {
+                OuterBottomFilletFace_31 = BottomFilletFace_31;
+                OuterCylinderFace_31 = CylinderFace_31;
+                OuterCylinderRadius_31 = CylinderRadius_31;
+                OuterCylinderDirection_31[0] = CylinderDirection_31[0];
+                OuterCylinderDirection_31[1] = CylinderDirection_31[1];
+                OuterCylinderDirection_31[2] = CylinderDirection_31[2];
+            }
+            else
+            {
+                CylinderPathValid_31 = false;
+                break;
+            }
+        }
+        if (!CylinderPathValid_31 || InnerCylinderFace_31 == NULL ||
+            OuterCylinderFace_31 == NULL)
+        {
+            continue;
+        }
+
+        //两圆柱轴线只要求平行，不要求同轴；内圆柱半径必须更大。
+        Vector3d InnerAxisDirection_31(InnerCylinderDirection_31[0],
+            InnerCylinderDirection_31[1], InnerCylinderDirection_31[2]);
+        Vector3d OuterAxisDirection_31(OuterCylinderDirection_31[0],
+            OuterCylinderDirection_31[1], OuterCylinderDirection_31[2]);
+        double AxisAngle_31 = get_Angle_Two_vector3d(InnerAxisDirection_31, OuterAxisDirection_31);
+        AxisAngle_31 = AxisAngle_31 / PI * 180;
+        if (!(AxisAngle_31 < 1 || AxisAngle_31 > 179) ||
+            InnerCylinderRadius_31 <= OuterCylinderRadius_31)
+        {
+            continue;
+        }
+
+        //内圆柱除其底部倒角面外必须只连接外侧顶面。
+        std::vector<NXOpen::Face*> InnerCylinderAdjacentFaceVector_31;
+        get_Adjacent_Faces(InnerCylinderFace_31, InnerCylinderAdjacentFaceVector_31);
+        RemoveDplicateFace(InnerCylinderAdjacentFaceVector_31);
+        if (InnerCylinderAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+        NXOpen::Face* OuterTopFace_31 = NULL;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != InnerCylinderAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateFace_31 = InnerCylinderAdjacentFaceVector_31[j_31];
+            if (CandidateFace_31->Tag() != InnerBottomFilletFace_31->Tag() &&
+                CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypePlanar)
+            {
+                OuterTopFace_31 = CandidateFace_31;
+            }
+        }
+        if (OuterTopFace_31 == NULL)
+        {
+            continue;
+        }
+
+        //外圆柱除其底部倒角面外必须只连接内侧顶面。
+        std::vector<NXOpen::Face*> OuterCylinderAdjacentFaceVector_31;
+        get_Adjacent_Faces(OuterCylinderFace_31, OuterCylinderAdjacentFaceVector_31);
+        RemoveDplicateFace(OuterCylinderAdjacentFaceVector_31);
+        if (OuterCylinderAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+        NXOpen::Face* InnerTopFace_31 = NULL;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != OuterCylinderAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateFace_31 = OuterCylinderAdjacentFaceVector_31[j_31];
+            if (CandidateFace_31->Tag() != OuterBottomFilletFace_31->Tag() &&
+                CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypePlanar)
+            {
+                InnerTopFace_31 = CandidateFace_31;
+            }
+        }
+        if (InnerTopFace_31 == NULL)
+        {
+            continue;
+        }
+
+        //两个顶面均须与种子底面平行。
+        int BottomType_31 = 0, BottomNormDirection_31 = 0;
+        int OuterTopType_31 = 0, OuterTopNormDirection_31 = 0;
+        int InnerTopType_31 = 0, InnerTopNormDirection_31 = 0;
+        double BottomPoint_31[3], BottomDirection_31[3], BottomBox_31[6];
+        double OuterTopPoint_31[3], OuterTopDirection_31[3], OuterTopBox_31[6];
+        double InnerTopPoint_31[3], InnerTopDirection_31[3], InnerTopBox_31[6];
+        double BottomRadius_31 = 0.0, BottomRadiusData_31 = 0.0;
+        double OuterTopRadius_31 = 0.0, OuterTopRadiusData_31 = 0.0;
+        double InnerTopRadius_31 = 0.0, InnerTopRadiusData_31 = 0.0;
+        if (UF_MODL_ask_face_data(BottomFace_31->Tag(), &BottomType_31,
+            BottomPoint_31, BottomDirection_31, BottomBox_31,
+            &BottomRadius_31, &BottomRadiusData_31, &BottomNormDirection_31) != 0 ||
+            UF_MODL_ask_face_data(OuterTopFace_31->Tag(), &OuterTopType_31,
+            OuterTopPoint_31, OuterTopDirection_31, OuterTopBox_31,
+            &OuterTopRadius_31, &OuterTopRadiusData_31, &OuterTopNormDirection_31) != 0 ||
+            UF_MODL_ask_face_data(InnerTopFace_31->Tag(), &InnerTopType_31,
+            InnerTopPoint_31, InnerTopDirection_31, InnerTopBox_31,
+            &InnerTopRadius_31, &InnerTopRadiusData_31, &InnerTopNormDirection_31) != 0)
+        {
+            continue;
+        }
+        Vector3d BottomNormal_31(BottomDirection_31[0], BottomDirection_31[1], BottomDirection_31[2]);
+        Vector3d OuterTopNormal_31(OuterTopDirection_31[0], OuterTopDirection_31[1], OuterTopDirection_31[2]);
+        Vector3d InnerTopNormal_31(InnerTopDirection_31[0], InnerTopDirection_31[1], InnerTopDirection_31[2]);
+        double OuterTopAngle_31 = get_Angle_Two_vector3d(BottomNormal_31, OuterTopNormal_31) / PI * 180;
+        double InnerTopAngle_31 = get_Angle_Two_vector3d(BottomNormal_31, InnerTopNormal_31) / PI * 180;
+        if (!((OuterTopAngle_31 < 1 || OuterTopAngle_31 > 179) &&
+            (InnerTopAngle_31 < 1 || InnerTopAngle_31 > 179)))
+        {
+            continue;
+        }
+
+        bool FeatureAlreadyExists_31 = false;
+        for (std::vector<std::vector<NXOpen::Face*> >::size_type j_31 = 0;
+            j_31 != SealFace_BottomFilletAnnularSubsidence_31.size(); j_31++)
+        {
+            if (!SealFace_BottomFilletAnnularSubsidence_31[j_31].empty() &&
+                SealFace_BottomFilletAnnularSubsidence_31[j_31][0]->Tag() == BottomFace_31->Tag())
+            {
+                FeatureAlreadyExists_31 = true;
+                break;
+            }
+        }
+        if (FeatureAlreadyExists_31)
+        {
+            continue;
+        }
+
+        std::vector<NXOpen::Face*> EachSealFaceVector_31;
+        EachSealFaceVector_31.push_back(BottomFace_31);
+        EachSealFaceVector_31.push_back(InnerBottomFilletFace_31);
+        EachSealFaceVector_31.push_back(OuterBottomFilletFace_31);
+        EachSealFaceVector_31.push_back(InnerCylinderFace_31);
+        EachSealFaceVector_31.push_back(OuterCylinderFace_31);
+        EachSealFaceVector_31.push_back(OuterTopFace_31);
+        EachSealFaceVector_31.push_back(InnerTopFace_31);
+        SealFace_BottomFilletAnnularSubsidence_31.push_back(EachSealFaceVector_31);
+    }
+}
+
+
+void CreateBottomFilletAnnularSubsidenceFeature_31(
+    const std::vector<std::vector<NXOpen::Face*> >& SealFace_BottomFilletAnnularSubsidence_31,
+    std::vector<BottomFilletAnnularSubsidence_31*>& Feature_BottomFilletAnnularSubsidence_31)
+{
+    for (std::vector<std::vector<NXOpen::Face*> >::size_type i_31 = 0;
+        i_31 != SealFace_BottomFilletAnnularSubsidence_31.size(); i_31++)
+    {
+        if (SealFace_BottomFilletAnnularSubsidence_31[i_31].size() != 7)
+        {
+            continue;
+        }
+        BottomFilletAnnularSubsidence_31* Feature_31 = new BottomFilletAnnularSubsidence_31;
+        Feature_31->BottomFaceVector.push_back(SealFace_BottomFilletAnnularSubsidence_31[i_31][0]);
+        Feature_31->BottomFilletFaceVector.push_back(SealFace_BottomFilletAnnularSubsidence_31[i_31][1]);
+        Feature_31->BottomFilletFaceVector.push_back(SealFace_BottomFilletAnnularSubsidence_31[i_31][2]);
+        Feature_31->InnerCylinderFaceVector.push_back(SealFace_BottomFilletAnnularSubsidence_31[i_31][3]);
+        Feature_31->OuterCylinderFaceVector.push_back(SealFace_BottomFilletAnnularSubsidence_31[i_31][4]);
+        Feature_31->OuterTopFaceVector.push_back(SealFace_BottomFilletAnnularSubsidence_31[i_31][5]);
+        Feature_31->InnerTopFaceVector.push_back(SealFace_BottomFilletAnnularSubsidence_31[i_31][6]);
+        Feature_BottomFilletAnnularSubsidence_31.push_back(Feature_31);
+    }
+}
+
+
+//---------------------------------31上下倒圆角环形下陷识别---------------------------------
+void UpBottomFilletAnnularSubsidenceRecognition_31(
+    const std::vector<NXOpen::Face*>& CandidateBottomFaces_31,
+    std::vector<std::vector<NXOpen::Face*> >& SealFace_UpBottomFilletAnnularSubsidence_31)
+{
+    for (std::vector<NXOpen::Face*>::size_type i_31 = 0;
+        i_31 != CandidateBottomFaces_31.size(); i_31++)
+    {
+        NXOpen::Face* BottomFace_31 = CandidateBottomFaces_31[i_31];
+        if (BottomFace_31->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
+        {
+            continue;
+        }
+
+        //底面必须恰好连接两个SurfaceOfRevolution底部倒角面。
+        std::vector<NXOpen::Face*> BottomFilletFaceVector_31;
+        get_Adjacent_Faces(BottomFace_31, BottomFilletFaceVector_31);
+        RemoveDplicateFace(BottomFilletFaceVector_31);
+        if (BottomFilletFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+        bool BottomFilletTypeValid_31 = true;
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != BottomFilletFaceVector_31.size(); j_31++)
+        {
+            if (BottomFilletFaceVector_31[j_31]->SolidFaceType() !=
+                NXOpen::Face::FaceTypeSurfaceOfRevolution)
+            {
+                BottomFilletTypeValid_31 = false;
+                break;
+            }
+        }
+        if (!BottomFilletTypeValid_31)
+        {
+            continue;
+        }
+
+        NXOpen::Face* InnerBottomFilletFace_31 = NULL;
+        NXOpen::Face* OuterBottomFilletFace_31 = NULL;
+        NXOpen::Face* InnerCylinderFace_31 = NULL;
+        NXOpen::Face* OuterCylinderFace_31 = NULL;
+        double InnerCylinderDirection_31[3] = { 0.0, 0.0, 0.0 };
+        double OuterCylinderDirection_31[3] = { 0.0, 0.0, 0.0 };
+        double InnerCylinderRadius_31 = 0.0;
+        double OuterCylinderRadius_31 = 0.0;
+        bool BottomPathValid_31 = true;
+
+        //两个底部回转面各自只连接种子底面和一个完整圆柱面。
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != BottomFilletFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* BottomFilletFace_31 = BottomFilletFaceVector_31[j_31];
+            std::vector<NXOpen::Face*> FilletAdjacentFaceVector_31;
+            get_Adjacent_Faces(BottomFilletFace_31, FilletAdjacentFaceVector_31);
+            RemoveDplicateFace(FilletAdjacentFaceVector_31);
+            if (FilletAdjacentFaceVector_31.size() != 2)
+            {
+                BottomPathValid_31 = false;
+                break;
+            }
+
+            NXOpen::Face* CylinderFace_31 = NULL;
+            for (std::vector<NXOpen::Face*>::size_type k_31 = 0;
+                k_31 != FilletAdjacentFaceVector_31.size(); k_31++)
+            {
+                NXOpen::Face* CandidateFace_31 = FilletAdjacentFaceVector_31[k_31];
+                if (CandidateFace_31->Tag() != BottomFace_31->Tag() &&
+                    CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypeCylindrical &&
+                    Get_FullCircle_Num1(CandidateFace_31) >= 2)
+                {
+                    CylinderFace_31 = CandidateFace_31;
+                }
+            }
+            if (CylinderFace_31 == NULL)
+            {
+                BottomPathValid_31 = false;
+                break;
+            }
+
+            int CylinderType_31 = 0, CylinderNormalDirection_31 = 0;
+            double CylinderPoint_31[3], CylinderDirection_31[3], CylinderBox_31[6];
+            double CylinderRadius_31 = 0.0, CylinderRadiusData_31 = 0.0;
+            if (UF_MODL_ask_face_data(CylinderFace_31->Tag(), &CylinderType_31,
+                CylinderPoint_31, CylinderDirection_31, CylinderBox_31,
+                &CylinderRadius_31, &CylinderRadiusData_31, &CylinderNormalDirection_31) != 0)
+            {
+                BottomPathValid_31 = false;
+                break;
+            }
+
+            if (CylinderNormalDirection_31 == -1 && InnerCylinderFace_31 == NULL)
+            {
+                InnerBottomFilletFace_31 = BottomFilletFace_31;
+                InnerCylinderFace_31 = CylinderFace_31;
+                InnerCylinderRadius_31 = CylinderRadius_31;
+                InnerCylinderDirection_31[0] = CylinderDirection_31[0];
+                InnerCylinderDirection_31[1] = CylinderDirection_31[1];
+                InnerCylinderDirection_31[2] = CylinderDirection_31[2];
+            }
+            else if (CylinderNormalDirection_31 == 1 && OuterCylinderFace_31 == NULL)
+            {
+                OuterBottomFilletFace_31 = BottomFilletFace_31;
+                OuterCylinderFace_31 = CylinderFace_31;
+                OuterCylinderRadius_31 = CylinderRadius_31;
+                OuterCylinderDirection_31[0] = CylinderDirection_31[0];
+                OuterCylinderDirection_31[1] = CylinderDirection_31[1];
+                OuterCylinderDirection_31[2] = CylinderDirection_31[2];
+            }
+            else
+            {
+                BottomPathValid_31 = false;
+                break;
+            }
+        }
+        if (!BottomPathValid_31 || InnerCylinderFace_31 == NULL ||
+            OuterCylinderFace_31 == NULL)
+        {
+            continue;
+        }
+
+        //两圆柱轴线只要求平行，不要求同轴；内圆柱半径必须更大。
+        Vector3d InnerAxisDirection_31(InnerCylinderDirection_31[0],
+            InnerCylinderDirection_31[1], InnerCylinderDirection_31[2]);
+        Vector3d OuterAxisDirection_31(OuterCylinderDirection_31[0],
+            OuterCylinderDirection_31[1], OuterCylinderDirection_31[2]);
+        double AxisAngle_31 = get_Angle_Two_vector3d(InnerAxisDirection_31, OuterAxisDirection_31);
+        AxisAngle_31 = AxisAngle_31 / PI * 180;
+        if (!(AxisAngle_31 < 1 || AxisAngle_31 > 179) ||
+            InnerCylinderRadius_31 <= OuterCylinderRadius_31)
+        {
+            continue;
+        }
+
+        //内、外圆柱除底部倒角面外，必须各自只连接一个顶部回转倒角面。
+        NXOpen::Face* InnerTopFilletFace_31 = NULL;
+        NXOpen::Face* OuterTopFilletFace_31 = NULL;
+        std::vector<NXOpen::Face*> InnerCylinderAdjacentFaceVector_31;
+        get_Adjacent_Faces(InnerCylinderFace_31, InnerCylinderAdjacentFaceVector_31);
+        RemoveDplicateFace(InnerCylinderAdjacentFaceVector_31);
+        if (InnerCylinderAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != InnerCylinderAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateFace_31 = InnerCylinderAdjacentFaceVector_31[j_31];
+            if (CandidateFace_31->Tag() != InnerBottomFilletFace_31->Tag() &&
+                CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypeSurfaceOfRevolution)
+            {
+                InnerTopFilletFace_31 = CandidateFace_31;
+            }
+        }
+        if (InnerTopFilletFace_31 == NULL)
+        {
+            continue;
+        }
+
+        std::vector<NXOpen::Face*> OuterCylinderAdjacentFaceVector_31;
+        get_Adjacent_Faces(OuterCylinderFace_31, OuterCylinderAdjacentFaceVector_31);
+        RemoveDplicateFace(OuterCylinderAdjacentFaceVector_31);
+        if (OuterCylinderAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != OuterCylinderAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateFace_31 = OuterCylinderAdjacentFaceVector_31[j_31];
+            if (CandidateFace_31->Tag() != OuterBottomFilletFace_31->Tag() &&
+                CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypeSurfaceOfRevolution)
+            {
+                OuterTopFilletFace_31 = CandidateFace_31;
+            }
+        }
+        if (OuterTopFilletFace_31 == NULL)
+        {
+            continue;
+        }
+
+        //两个顶部回转面除圆柱面外，各自必须只连接一个平面。
+        NXOpen::Face* OuterTopFace_31 = NULL;
+        std::vector<NXOpen::Face*> InnerTopFilletAdjacentFaceVector_31;
+        get_Adjacent_Faces(InnerTopFilletFace_31, InnerTopFilletAdjacentFaceVector_31);
+        RemoveDplicateFace(InnerTopFilletAdjacentFaceVector_31);
+        if (InnerTopFilletAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != InnerTopFilletAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateFace_31 = InnerTopFilletAdjacentFaceVector_31[j_31];
+            if (CandidateFace_31->Tag() != InnerCylinderFace_31->Tag() &&
+                CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypePlanar)
+            {
+                OuterTopFace_31 = CandidateFace_31;
+            }
+        }
+        if (OuterTopFace_31 == NULL)
+        {
+            continue;
+        }
+
+        NXOpen::Face* InnerTopFace_31 = NULL;
+        std::vector<NXOpen::Face*> OuterTopFilletAdjacentFaceVector_31;
+        get_Adjacent_Faces(OuterTopFilletFace_31, OuterTopFilletAdjacentFaceVector_31);
+        RemoveDplicateFace(OuterTopFilletAdjacentFaceVector_31);
+        if (OuterTopFilletAdjacentFaceVector_31.size() != 2)
+        {
+            continue;
+        }
+        for (std::vector<NXOpen::Face*>::size_type j_31 = 0;
+            j_31 != OuterTopFilletAdjacentFaceVector_31.size(); j_31++)
+        {
+            NXOpen::Face* CandidateFace_31 = OuterTopFilletAdjacentFaceVector_31[j_31];
+            if (CandidateFace_31->Tag() != OuterCylinderFace_31->Tag() &&
+                CandidateFace_31->SolidFaceType() == NXOpen::Face::FaceTypePlanar)
+            {
+                InnerTopFace_31 = CandidateFace_31;
+            }
+        }
+        if (InnerTopFace_31 == NULL)
+        {
+            continue;
+        }
+
+        //两个顶面均须与种子底面平行。
+        int BottomType_31 = 0, BottomNormDirection_31 = 0;
+        int OuterTopType_31 = 0, OuterTopNormDirection_31 = 0;
+        int InnerTopType_31 = 0, InnerTopNormDirection_31 = 0;
+        double BottomPoint_31[3], BottomDirection_31[3], BottomBox_31[6];
+        double OuterTopPoint_31[3], OuterTopDirection_31[3], OuterTopBox_31[6];
+        double InnerTopPoint_31[3], InnerTopDirection_31[3], InnerTopBox_31[6];
+        double BottomRadius_31 = 0.0, BottomRadiusData_31 = 0.0;
+        double OuterTopRadius_31 = 0.0, OuterTopRadiusData_31 = 0.0;
+        double InnerTopRadius_31 = 0.0, InnerTopRadiusData_31 = 0.0;
+        if (UF_MODL_ask_face_data(BottomFace_31->Tag(), &BottomType_31,
+            BottomPoint_31, BottomDirection_31, BottomBox_31,
+            &BottomRadius_31, &BottomRadiusData_31, &BottomNormDirection_31) != 0 ||
+            UF_MODL_ask_face_data(OuterTopFace_31->Tag(), &OuterTopType_31,
+            OuterTopPoint_31, OuterTopDirection_31, OuterTopBox_31,
+            &OuterTopRadius_31, &OuterTopRadiusData_31, &OuterTopNormDirection_31) != 0 ||
+            UF_MODL_ask_face_data(InnerTopFace_31->Tag(), &InnerTopType_31,
+            InnerTopPoint_31, InnerTopDirection_31, InnerTopBox_31,
+            &InnerTopRadius_31, &InnerTopRadiusData_31, &InnerTopNormDirection_31) != 0)
+        {
+            continue;
+        }
+        Vector3d BottomNormal_31(BottomDirection_31[0], BottomDirection_31[1], BottomDirection_31[2]);
+        Vector3d OuterTopNormal_31(OuterTopDirection_31[0], OuterTopDirection_31[1], OuterTopDirection_31[2]);
+        Vector3d InnerTopNormal_31(InnerTopDirection_31[0], InnerTopDirection_31[1], InnerTopDirection_31[2]);
+        double OuterTopAngle_31 = get_Angle_Two_vector3d(BottomNormal_31, OuterTopNormal_31) / PI * 180;
+        double InnerTopAngle_31 = get_Angle_Two_vector3d(BottomNormal_31, InnerTopNormal_31) / PI * 180;
+        if (!((OuterTopAngle_31 < 1 || OuterTopAngle_31 > 179) &&
+            (InnerTopAngle_31 < 1 || InnerTopAngle_31 > 179)))
+        {
+            continue;
+        }
+
+        bool FeatureAlreadyExists_31 = false;
+        for (std::vector<std::vector<NXOpen::Face*> >::size_type j_31 = 0;
+            j_31 != SealFace_UpBottomFilletAnnularSubsidence_31.size(); j_31++)
+        {
+            if (!SealFace_UpBottomFilletAnnularSubsidence_31[j_31].empty() &&
+                SealFace_UpBottomFilletAnnularSubsidence_31[j_31][0]->Tag() == BottomFace_31->Tag())
+            {
+                FeatureAlreadyExists_31 = true;
+                break;
+            }
+        }
+        if (FeatureAlreadyExists_31)
+        {
+            continue;
+        }
+
+        std::vector<NXOpen::Face*> EachSealFaceVector_31;
+        EachSealFaceVector_31.push_back(BottomFace_31);
+        EachSealFaceVector_31.push_back(InnerBottomFilletFace_31);
+        EachSealFaceVector_31.push_back(OuterBottomFilletFace_31);
+        EachSealFaceVector_31.push_back(InnerTopFilletFace_31);
+        EachSealFaceVector_31.push_back(OuterTopFilletFace_31);
+        EachSealFaceVector_31.push_back(InnerCylinderFace_31);
+        EachSealFaceVector_31.push_back(OuterCylinderFace_31);
+        EachSealFaceVector_31.push_back(OuterTopFace_31);
+        EachSealFaceVector_31.push_back(InnerTopFace_31);
+        SealFace_UpBottomFilletAnnularSubsidence_31.push_back(EachSealFaceVector_31);
+    }
+}
+
+
+void CreateUpBottomFilletAnnularSubsidenceFeature_31(
+    const std::vector<std::vector<NXOpen::Face*> >& SealFace_UpBottomFilletAnnularSubsidence_31,
+    std::vector<UpBottomFilletAnnularSubsidence_31*>& Feature_UpBottomFilletAnnularSubsidence_31)
+{
+    for (std::vector<std::vector<NXOpen::Face*> >::size_type i_31 = 0;
+        i_31 != SealFace_UpBottomFilletAnnularSubsidence_31.size(); i_31++)
+    {
+        if (SealFace_UpBottomFilletAnnularSubsidence_31[i_31].size() != 9)
+        {
+            continue;
+        }
+        UpBottomFilletAnnularSubsidence_31* Feature_31 = new UpBottomFilletAnnularSubsidence_31;
+        Feature_31->BottomFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][0]);
+        Feature_31->BottomFilletFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][1]);
+        Feature_31->BottomFilletFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][2]);
+        Feature_31->TopFilletFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][3]);
+        Feature_31->TopFilletFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][4]);
+        Feature_31->InnerCylinderFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][5]);
+        Feature_31->OuterCylinderFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][6]);
+        Feature_31->OuterTopFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][7]);
+        Feature_31->InnerTopFaceVector.push_back(SealFace_UpBottomFilletAnnularSubsidence_31[i_31][8]);
+        Feature_UpBottomFilletAnnularSubsidence_31.push_back(Feature_31);
+    }
+}
+
 
 void OtherHoleRecognition1(std::vector<Face*>AllFaces, std::vector<NXOpen::Face*>&SealFace_otherHole1,
 						   std::vector<NXOpen::Face*>&SealFace_otherHole2,
@@ -7487,88 +8760,3 @@ void CreateHookFaceRibFeature(std::vector<Face*>SealFace_HookFaceRib, std::vecto
 
 }
 
-
-//---------------------------------31矩形普通凸台识别---------------------------------
-void RectangleNormalBossRecognitionAndCreate_31(
-    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
-    std::vector<RectangleNormalBoss_31*>& Feature_RectangleNormalBoss_31)
-{
-    for (std::vector<NXOpen::Face*>::size_type i = 0; i != BossCandidatePlanerFaces_31.size(); i++)
-    {
-        NXOpen::Face* SeedFace = BossCandidatePlanerFaces_31[i];
-        if (SeedFace->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
-        {
-            continue;
-        }
-
-        std::vector<NXOpen::Face*> AdjacentFaces;
-        get_External_Adjacent_Faces(SeedFace, AdjacentFaces);
-
-        if (AdjacentFaces.size() != 4)
-        {
-            continue;
-        }
-
-        bool AllPlanar = true;
-        for (std::vector<NXOpen::Face*>::size_type j = 0; j != AdjacentFaces.size(); j++)
-        {
-            if (AdjacentFaces[j]->SolidFaceType() != NXOpen::Face::FaceTypePlanar)
-            {
-                AllPlanar = false;
-                break;
-            }
-        }
-
-        if (AllPlanar)
-        {
-            // 31新增加：邻面必须为4边四边形，且两两之间要么平行要么垂直
-            std::vector<NXOpen::Vector3d> AdjacentNormals_31;
-            bool AllFourSided_31 = true;
-            for (std::vector<NXOpen::Face*>::size_type j = 0; j != AdjacentFaces.size(); j++)
-            {
-                std::vector<NXOpen::Edge*> Edges_31 = AdjacentFaces[j]->GetEdges();
-                if (Edges_31.size() < 4)
-                {
-                    AllFourSided_31 = false;
-                    break;
-                }
-                NXOpen::Vector3d Normal_31;
-                get_MainNormal_fr_plane(AdjacentFaces[j], Normal_31);
-                AdjacentNormals_31.push_back(Normal_31);
-            }
-
-            if (!AllFourSided_31)
-            {
-                continue;
-            }
-
-            const double AngleTolerance_31 = 2.0;
-            bool RectangularLayout_31 = true;
-            for (int a = 0; a < 4 && RectangularLayout_31; a++)
-            {
-                for (int b = a + 1; b < 4; b++)
-                {
-                                        double Angle_31 = get_Angle_Two_vector3d(AdjacentNormals_31[a], AdjacentNormals_31[b]) * 180.0 / PI;
-                    bool IsParallel_31 = (std::abs(Angle_31) < AngleTolerance_31 || std::abs(Angle_31 - 180.0) < AngleTolerance_31);
-                    bool IsVertical_31 = (std::abs(Angle_31 - 90.0) < AngleTolerance_31);
-                    if (!IsParallel_31 && !IsVertical_31)
-                    {
-                        RectangularLayout_31 = false;
-                        break;
-                    }
-                }
-            }
-
-            if (RectangularLayout_31)
-            {
-                RectangleNormalBoss_31* Feature = new RectangleNormalBoss_31;
-                Feature->TopFaceVector.push_back(SeedFace);
-                for (std::vector<NXOpen::Face*>::size_type j = 0; j != AdjacentFaces.size(); j++)
-                {
-                    Feature->SideFaceVector.push_back(AdjacentFaces[j]);
-                }
-                Feature_RectangleNormalBoss_31.push_back(Feature);
-            }
-        }
-    }
-}
