@@ -99,8 +99,102 @@ DllExport void CreateWallMillFeature_31(
     std::vector<WallNormalThreadedPinHole_31*>& Feature_WallNormalThreadedPinHole_31,
     std::vector<WallThreadedMountingBossHole_31*>& Feature_WallThreadedMountingBossHole_31
 );
+//--------------------------------------------31项目法兰四角孔识别--------------------------------------------
+DllExport void FlangeCornerHoleRecognition_31(
+    std::vector<NXOpen::Face*>& NonDirectionCylinderFaceVector_31,
+    std::vector<NXOpen::Face*>& SealFace_FlangeCornerHole_31,
+    std::vector<NXOpen::Face*>& UsedFlangeCylinderFaceVector_31
+);
+
+//--------------------------------------------31项目法兰四角孔创建--------------------------------------------
+DllExport void CreateFlangeCornerHoleFeature_31(
+    const std::vector<NXOpen::Face*>& SealFace_FlangeCornerHole_31,
+    std::vector<FlangeCornerHole_31*>& Feature_FlangeCornerHole_31
+);
 
 
+//--------------------------------------------31项目法兰中心孔识别--------------------------------------------
+DllExport void FlangeCenterHoleRecognition_31(
+    const std::vector<NXOpen::Face*>& LeftSealHole_FaceVector1,
+    const std::vector<FlangeCornerHole_31*>& Feature_FlangeCornerHole_31,
+    std::vector<NXOpen::Face*>& UsedFlangeCylinderFaceVector_31,
+    std::vector<FlangeCenterHole_31>& SealFeature_FlangeCenterHole_31
+);
+
+//--------------------------------------------31项目法兰中心孔创建--------------------------------------------
+DllExport void CreateFlangeCenterHoleFeature_31(
+    const std::vector<FlangeCenterHole_31>& SealFeature_FlangeCenterHole_31,
+    std::vector<FlangeCenterHole_31*>& Feature_FlangeCenterHole_31
+);
+
+//--------------------------------------------31矩形普通凸台识别--------------------------------------------
+DllExport void RectangleNormalBossRecognition_31(
+    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
+    std::vector<RectangleNormalBoss_31*>& TempRectBoss_31
+);
+
+DllExport void CreateRectangleNormalBossFeature_31(
+    std::vector<RectangleNormalBoss_31*>& TempRectBoss_31,
+    std::vector<RectangleNormalBoss_31*>& Feature_RectangleNormalBoss_31
+);
+
+//--------------------------------------------31矩形倒圆角阶梯凸台识别--------------------------------------------
+DllExport void RectangleCircleDoubleLayerBossRecognition_31(
+    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
+    std::vector<RectangleCircleDoubleLayerBoss_31*>& TempRectangleCircleDoubleLayerBoss_31
+);
+
+DllExport void CreateRectangleCircleDoubleLayerBossFeature_31(
+    std::vector<RectangleCircleDoubleLayerBoss_31*>& TempRectangleCircleDoubleLayerBoss_31,
+    std::vector<RectangleCircleDoubleLayerBoss_31*>& Feature_RectangleCircleDoubleLayerBoss_31
+);
+
+//--------------------------------------------31吊挂凸台识别--------------------------------------------
+DllExport void HangingBossRecognition_31(
+    const std::vector<NXOpen::Face*>& BossCandidatePlanerFaces_31,
+    std::vector<HangingBoss_31*>& TempHangingBoss_31
+);
+
+DllExport void CreateHangingBossFeature_31(
+    std::vector<HangingBoss_31*>& TempHangingBoss_31,
+    std::vector<HangingBoss_31*>& Feature_HangingBoss_31
+);
+
+//--------------------------------------------31普通环形下陷识别--------------------------------------------
+DllExport void NormalAnnularSubsidenceRecognition_31(
+    const std::vector<NXOpen::Face*>& CandidateBottomFaces_31,
+    std::vector<std::vector<NXOpen::Face*> >& SealFace_NormalAnnularSubsidence_31
+);
+
+DllExport void CreateNormalAnnularSubsidenceFeature_31(
+    const std::vector<std::vector<NXOpen::Face*> >& SealFace_NormalAnnularSubsidence_31,
+    std::vector<NormalAnnularSubsidence_31*>& Feature_NormalAnnularSubsidence_31
+);
+
+//--------------------------------------------31底部倒圆角环形下陷识别--------------------------------------------
+DllExport void BottomFilletAnnularSubsidenceRecognition_31(
+    const std::vector<NXOpen::Face*>& CandidateBottomFaces_31,
+    std::vector<std::vector<NXOpen::Face*> >& SealFace_BottomFilletAnnularSubsidence_31
+);
+
+DllExport void CreateBottomFilletAnnularSubsidenceFeature_31(
+    const std::vector<std::vector<NXOpen::Face*> >& SealFace_BottomFilletAnnularSubsidence_31,
+    std::vector<BottomFilletAnnularSubsidence_31*>& Feature_BottomFilletAnnularSubsidence_31
+);
+
+//--------------------------------------------31上下倒圆角环形下陷识别--------------------------------------------
+DllExport void UpBottomFilletAnnularSubsidenceRecognition_31(
+    const std::vector<NXOpen::Face*>& CandidateBottomFaces_31,
+    std::vector<std::vector<NXOpen::Face*> >& SealFace_UpBottomFilletAnnularSubsidence_31
+);
+
+DllExport void CreateUpBottomFilletAnnularSubsidenceFeature_31(
+    const std::vector<std::vector<NXOpen::Face*> >& SealFace_UpBottomFilletAnnularSubsidence_31,
+    std::vector<UpBottomFilletAnnularSubsidence_31*>& Feature_UpBottomFilletAnnularSubsidence_31
+);
+
+
+//^^^--------------------------------------------31新项目-------------------------------------------------------
 
 
 DllExport void WallAndRibMillRecognition(std::vector<Face*>AllFaces,std::vector<Face*>&LeftSealHole_FaceVector

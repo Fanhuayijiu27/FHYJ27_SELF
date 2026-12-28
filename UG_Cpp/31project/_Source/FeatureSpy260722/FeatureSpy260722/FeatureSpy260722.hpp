@@ -140,6 +140,14 @@ public:
 	void SetWallOneRightOneCircleThreadedPinHole_31Color(int Color);
 	void SetWallNormalThreadedPinHole_31Color(int Color);
 	void SetWallThreadedMountingBossHole_31Color(int Color);
+	void SetFlangeCornerHole_31Color(int Color);
+	void SetFlangeCenterHole_31Color(int Color);
+	void SetRectangleNormalBoss_31Color(int Color);
+	void SetRectangleCircleDoubleLayerBoss_31Color(int Color);
+	void SetHangingBoss_31Color(int Color);
+	void SetNormalAnnularSubsidence_31Color(int Color);
+	void SetBottomFilletAnnularSubsidence_31Color(int Color);
+	void SetUpBottomFilletAnnularSubsidence_31Color(int Color);
 
 	void SetWallNormalHoleColor(int Color);
 	void SetWallCircleCombineHoleColor(int Color);
@@ -229,7 +237,7 @@ public:
 	std::vector<DirectionBlindHole*>Feature_DirectionBlindHole;//盲孔
 
 
-	//---------------------------------------------------------31新项目模型孔特征--------------------------------------------------------
+	//---------------------------------------------------------31新项目模型--------------------------------------------------------
 
 	std::vector<DirectionStepThroughHole_31*>Feature_DirectionStepThroughHole_31;
 	std::vector<DirectionLongRoundThroughHole_31*>Feature_DirectionLongRoundThroughHole_31;
@@ -238,9 +246,21 @@ public:
 	std::vector<WallOneRightOneCircleThreadedPinHole_31*>Feature_WallOneRightOneCircleThreadedPinHole_31;
 	std::vector<WallNormalThreadedPinHole_31*>Feature_WallNormalThreadedPinHole_31;
 	std::vector<WallThreadedMountingBossHole_31*>Feature_WallThreadedMountingBossHole_31;
+	std::vector<FlangeCornerHole_31*>Feature_FlangeCornerHole_31;
+	std::vector<FlangeCenterHole_31*>Feature_FlangeCenterHole_31;
+
+	std::vector<NXOpen::Face*>BossCandidatePlanerFaces_31;
+	std::vector<RectangleNormalBoss_31*>Feature_RectangleNormalBoss_31;
+	std::vector<RectangleCircleDoubleLayerBoss_31*>Feature_RectangleCircleDoubleLayerBoss_31;
+	std::vector<HangingBoss_31*>Feature_HangingBoss_31;
+
+	//31下陷（槽）特征
+	std::vector<NormalAnnularSubsidence_31*>Feature_NormalAnnularSubsidence_31;
+	std::vector<BottomFilletAnnularSubsidence_31*>Feature_BottomFilletAnnularSubsidence_31;
+	std::vector<UpBottomFilletAnnularSubsidence_31*>Feature_UpBottomFilletAnnularSubsidence_31;
 
 
-	//^^^------------------------------------------------------31新项目模型孔特征--------------------------------------------------------
+	//^^^------------------------------------------------------31新项目模型--------------------------------------------------------
 
 
 	//筋和壁面孔种子面和特征

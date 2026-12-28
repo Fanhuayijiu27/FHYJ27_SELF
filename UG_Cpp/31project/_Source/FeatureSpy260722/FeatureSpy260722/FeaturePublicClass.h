@@ -238,6 +238,95 @@ struct WallThreadedMountingBossHole_31
     char* name;
 };
 
+//法兰四角孔
+struct FlangeCornerHole_31
+{
+    std::vector<NXOpen::Face*> TopFaceVector;
+    std::vector<NXOpen::Face*> InWallVector;
+    std::vector<NXOpen::Face*> BottomFaceVector;
+    char* name;
+};
+
+//法兰中心孔
+struct FlangeCenterHole_31
+{
+    //中心孔入口顶面A
+    std::vector<NXOpen::Face*> TopFaceVector;
+    //最初作为种子的中心孔内圆柱面
+    std::vector<NXOpen::Face*> SeedCylinderVector;
+    //路径中的回转圆角面和圆锥斜角面
+    std::vector<NXOpen::Face*> TransitionFaceVector;
+    //路径中的外圆柱面
+    std::vector<NXOpen::Face*> OuterCylinderVector;
+    //路径中的中间平面
+    std::vector<NXOpen::Face*> MiddlePlanerVector;
+    //路径中的内部圆柱面
+    std::vector<NXOpen::Face*> InnerCylinderVector;
+    //与四个法兰四角孔关联的法兰平面P
+    std::vector<NXOpen::Face*> FlangePlanerVector;
+    char* name;
+};
+
+//矩形普通凸台_31
+struct RectangleNormalBoss_31
+{
+    std::vector<NXOpen::Face*> TopFaceVector;   //顶面
+    std::vector<NXOpen::Face*> SideFaceVector;  //侧壁平面(4个)
+};
+
+//矩形倒圆角阶梯凸台_31
+struct RectangleCircleDoubleLayerBoss_31
+{
+    std::vector<NXOpen::Face*> TopFaceVector;       //顶面
+    std::vector<NXOpen::Face*> SideFaceVector;      //侧壁扫掠面(8个)
+    std::vector<NXOpen::Face*> BottomFaceVector;    //底面
+};
+
+//吊挂凸台_31
+struct HangingBoss_31
+{
+    std::vector<NXOpen::Face*> TopFaceVector;               //顶面
+    std::vector<NXOpen::Face*> RightFaceVector;             //倒角面
+    std::vector<NXOpen::Face*> SideCylinderFaceVector;      //侧壁圆柱面
+    std::vector<NXOpen::Face*> MiddlePlanerFaceVector;      //中间平面
+    std::vector<NXOpen::Face*> SideFaceVector;              //侧壁平面(6个)
+    std::vector<NXOpen::Face*> BottomFaceVector;            //底面
+};
+
+//普通环形下陷_31
+struct NormalAnnularSubsidence_31
+{
+    std::vector<NXOpen::Face*> BottomFaceVector;             //下陷底面
+    std::vector<NXOpen::Face*> InnerCylinderFaceVector;      //侧壁内圆柱面
+    std::vector<NXOpen::Face*> OuterCylinderFaceVector;      //侧壁外圆柱面
+    std::vector<NXOpen::Face*> OuterTopFaceVector;           //外侧顶面
+    std::vector<NXOpen::Face*> InnerTopFaceVector;           //内侧顶面
+};
+
+//底部倒圆角环形下陷_31
+struct BottomFilletAnnularSubsidence_31
+{
+    std::vector<NXOpen::Face*> BottomFaceVector;             //下陷底面
+    std::vector<NXOpen::Face*> BottomFilletFaceVector;       //底部倒角回转面(2个)
+    std::vector<NXOpen::Face*> InnerCylinderFaceVector;      //侧壁内圆柱面
+    std::vector<NXOpen::Face*> OuterCylinderFaceVector;      //侧壁外圆柱面
+    std::vector<NXOpen::Face*> OuterTopFaceVector;           //外侧顶面
+    std::vector<NXOpen::Face*> InnerTopFaceVector;           //内侧顶面
+};
+
+//上下倒圆角环形下陷_31
+struct UpBottomFilletAnnularSubsidence_31
+{
+    std::vector<NXOpen::Face*> BottomFaceVector;             //下陷底面
+    std::vector<NXOpen::Face*> BottomFilletFaceVector;       //底部倒角回转面(2个)
+    std::vector<NXOpen::Face*> TopFilletFaceVector;          //顶部倒角回转面(2个)
+    std::vector<NXOpen::Face*> InnerCylinderFaceVector;      //侧壁内圆柱面
+    std::vector<NXOpen::Face*> OuterCylinderFaceVector;      //侧壁外圆柱面
+    std::vector<NXOpen::Face*> OuterTopFaceVector;           //外侧顶面
+    std::vector<NXOpen::Face*> InnerTopFaceVector;           //内侧顶面
+};
+
+
 //^^^--------------------------------------------31新项目-------------------------------------------------------
 
 //壁面普通通孔
